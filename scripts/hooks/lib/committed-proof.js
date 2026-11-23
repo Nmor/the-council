@@ -73,9 +73,7 @@ function problemsFor(root, commit, tips = [commit]) {
   const code = info.files.some(file => classify(file) === 'code');
   try {
     const review = readProof(root, info, 'review');
-    const reviewers = new Set((review.reviewers || []).filter(name => typeof name === 'string' && name.trim()));
-    if (review.verdict !== 'approved' || review.findings_remaining !== 0 || reviewers.size < (code ? 2 : 1))
-      problems.push('independent post-commit review is incomplete or has unresolved findings');
+    problems.push(...reviewProblems(review, code));
     problems.push(...resolutionProblems(root, info, review, tips));
   } catch (e) { problems.push(`commit-bound post-commit review unusable: ${e.message}`); }
   try {
@@ -91,10 +89,24 @@ function problemsFor(root, commit, tips = [commit]) {
     }
     problems.push(...verificationProblems(gate, receipts, code));
   } catch (e) { problems.push(`commit-bound post-commit verification unusable: ${e.message}`); }
-  if (code && !info.files.some(file => classify(file) === 'docs') &&
+  return [...problems, ...documentationProblems(root, commit, info)];
+}
+
+function reviewProblems(review, code) {
+  const reviewers = new Set((Array.isArray(review.reviewers) ? review.reviewers : [])
+    .filter(name => typeof name === 'string' && name.trim()).map(name => name.trim()));
+  if (review.review_mode !== undefined && !['self', 'independent'].includes(review.review_mode))
+    return ['unknown post-commit review mode'];
+  const required = review.review_mode === 'self' ? 1 : (code ? 2 : 1);
+  return review.verdict === 'approved' && review.findings_remaining === 0 && reviewers.size >= required
+    ? [] : ['post-commit review is incomplete or has unresolved findings'];
+}
+
+function documentationProblems(root, commit, info = commitInfo(root, commit)) {
+  if (info.files.some(file => classify(file) === 'code') && !info.files.some(file => classify(file) === 'docs') &&
       !DOCS_DECLARATION.test(git(root, ['show', '-s', '--format=%B', commit])))
-    problems.push('source commit needs documentation or a Docs: decision');
-  return problems;
+    return ['source commit needs documentation or a Docs: decision'];
+  return [];
 }
 
 function conditionalProblems(root, tips) {
@@ -146,4 +158,5 @@ function outgoing(root, remote, updates, url) {
   return [...commits];
 }
 
-module.exports = { commitInfo, git, gitBytes, outgoing, problemsFor, conditionalProblems };
+module.exports = { commitInfo, git, gitBytes, ancestor, outgoing, problemsFor, conditionalProblems,
+  reviewProblems, documentationProblems };

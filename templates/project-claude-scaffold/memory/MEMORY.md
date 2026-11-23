@@ -11,6 +11,11 @@
 
 Active plan: none
 
+Current delivery policy: commit first, self-review committed work, deliver complete
+outcomes, and run required full suites on the integrated final code batch.
+Cross-agent approval is optional unless explicitly required. See the shared
+Council `delivery-batches.md`; keep required tests and publication authorization.
+
 - [Functional tests](feedback_functional_test_coverage.md) — a found defect is fixed, not filed
 
 <!--

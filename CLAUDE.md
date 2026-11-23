@@ -2,6 +2,15 @@
 
 > Size budget: 5 KB.
 
+Deliver complete user outcomes, including wiring, consumers, UI and docs. Commit
+promptly, then review your own committed work; cross-agent review is optional
+unless explicitly required. Run affected checks at checkpoints and required full
+suites on the integrated final code batch, not each commit. Reuse unchanged
+evidence; rerun invalidated checks. Keep coding ready independent work while
+checks queue. Do not wait for “next” after a checkpoint. Batch-scoped resource
+approval covers necessary fixes within its limits; explicit queue choices hold.
+Shared contract: [delivery batches](rules-library/council-detail/delivery-batches.md).
+
 The Council operating mode is ON by default for every request in every project —
 the user never needs to name it. Default-on means: proportionate intake, the Council
 skills matching the files and domains touched, architecture, implementation, quality,

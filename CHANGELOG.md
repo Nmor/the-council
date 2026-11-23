@@ -2,6 +2,21 @@
 
 All notable changes to **The Council** are documented in this file.
 
+## 2026-11-23 — Complete outcomes and batch verification
+
+- Claude, Codex and other agents finish complete user outcomes, commit promptly,
+  then review their own committed work. Cross-agent approval is optional unless
+  explicitly required; self-review is labelled honestly.
+- Required full suites verify an integrated final code batch. Affected checks
+  cover checkpoints; unchanged evidence remains bound to its original inputs.
+  Independent implementation continues while heavy checks queue.
+- Native push receipts support an exact base, full constituent commit list and
+  final tree. Every covered intermediate commit must travel with its accepted
+  final commit. Authorization, documentation, coverage and unresolved-finding
+  gates remain enforced; existing per-commit receipts remain supported.
+- Shared resource approval covers a named batch and necessary fixes within its
+  limits, preserving explicit queue choices and cleanup requirements.
+
 ## 2026-11-16 — Installation review fixes
 
 - Skill sync creates native directory links on Windows as well as Unix, preserves

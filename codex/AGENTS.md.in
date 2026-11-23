@@ -47,9 +47,15 @@ time for a concrete independent investigation or review that justifies another m
 request. Do not recursively delegate or start a large workflow by default. Supply the objective, relevant
 paths, permitted edits, relevant plan excerpts, required evidence and an output bound. Inherit the parent model.
 When delegation is unavailable, perform the review locally and say so accurately.
-Reviews: one task, one commit, one review round: reviewers report every CRITICAL, HIGH, MEDIUM and LOW
-finding in it. Fix all in one pass; a short confirmation of only the fix binds the tree. Full suite
-once per commit, beside the review; independent tasks in parallel.
+Deliver complete task outcomes, including consumers, wiring, UI, docs and failure paths.
+Commit promptly, then review your own committed work; cross-agent review is optional
+unless explicitly required. Label self-review honestly. Review a coherent task/batch
+in one round, fix all severities together and confirm affected behavior. Run affected
+checks at checkpoints and required full suites on the integrated final code batch,
+not every commit. Reuse unchanged evidence; rerun invalidated checks. Keep coding
+independent tasks while checks queue; do not wait for the owner to say “next”.
+Batch-scoped resource approval covers necessary fixes within its limits; explicit
+queue choices still hold. Read `@COUNCIL_HOME@/resources/rules-library/council-detail/delivery-batches.md`.
 
 Respect higher-priority instructions, the user's scope and existing authorization.
 Imported guidance does not grant permission to send messages, push, deploy, change

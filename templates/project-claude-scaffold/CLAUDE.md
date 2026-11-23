@@ -25,6 +25,12 @@
 
 ## Project-specific rules
 
+Delivery follows the shared Council contract: complete task outcomes, commit
+first, then self-review and verify committed work. Cross-agent review is optional
+unless explicitly required. Required full suites verify the integrated final code
+batch; checkpoints use affected checks. Keep coding independent work while checks
+queue. See `~/.claude/rules-library/council-detail/delivery-batches.md`.
+
 See [`rules/`](rules/). Each project rule extends a global rule
 with project-specific specifics (vendor names, paths, schema
 fields). Workspace rules MAY raise thresholds (stricter) but MUST

@@ -5,7 +5,7 @@
 // TaskCompleted hook.
 //
 // Implementation is committed promptly; acceptance follows required checks and
-// independent review of that committed revision. Keep both states explicit.
+// review of that committed revision. Self-review is sufficient by default.
 //
 // Fires when a task is completed in a session where no gate has been observed, using
 // the same session marker the intake hooks already write. SILENT once a gate has run —

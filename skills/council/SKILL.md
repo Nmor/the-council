@@ -1,6 +1,6 @@
 ---
 name: council
-description: "Route substantive engineering work to the relevant Council rules, skills and justified specialist reviews — substantive code gets two independent perspectives run sequentially (one active helper at a time, per done-criteria)."
+description: "Route substantive work to relevant Council guidance, complete outcomes and post-commit self-review; specialist review is optional unless explicitly required."
 ---
 
 # Council
@@ -9,6 +9,11 @@ Follow the compact working contract in `~/.claude/CLAUDE.md`. Inspect existing w
 and the project's authoritative plan; consider architecture, implementation,
 quality, security and testing. Route work a specialist owns to that specialist;
 orchestrate from the main session. Independent tracks dispatch in parallel.
+
+Review your own committed task/batch; do not wait for another coding agent by
+default. Keep self-review and independent review accurately labelled. Deliver
+complete outcomes and follow the [batch contract](../../rules-library/council-detail/delivery-batches.md)
+for affected checks, integrated full suites and continuing while checks queue.
 
 Find only relevant resources under `~/.claude/skills/`, `~/.claude/agents/` and
 `~/.claude/rules-library/`. Search filenames/descriptions before reading a selected
