@@ -53,6 +53,8 @@ is transferred to an unreviewed descendant. Every pushed ref containing a covere
 member must include the accepted final commit, including rewinds that transfer
 no new objects. An invalid or incomplete batch supplies no acceptance. Immutable
 per-commit receipts remain supported; a batch is not a hook bypass or history rewrite.
+Invalidating a failed batch gate does not erase a reviewed correction boundary:
+earlier members still cannot be published without the reviewed final commit.
 
 ## Native installation and individual receipts
 

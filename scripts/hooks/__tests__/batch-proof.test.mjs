@@ -113,6 +113,33 @@ test('a batch cannot certify an unreviewed descendant', t => {
   assert.match(result.stderr, /post-commit review unusable/);
 });
 
+test('invalidating a gate cannot erase the reviewed batch correction boundary', t => {
+  const f = fixture(t);
+  const first = commit(f.repo, 'service.js', 'module.exports = 1;\n');
+  const tip = commit(f.repo, 'service.js', 'module.exports = 2;\n');
+  const proof = receipt(f, tip);
+  git(f.repo, 'push', '-q', 'origin', `${tip}:main`);
+  rmSync(join(proof.folder, 'gate.json'));
+  const result = push(f, [first]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /accepted final commit/);
+});
+
+test('merged side-branch commits are required constituents of the final reviewed batch', t => {
+  const f = fixture(t);
+  git(f.repo, 'checkout', '-qb', 'side');
+  const side = commit(f.repo, 'side.js', 'module.exports = 1;\n');
+  git(f.repo, 'checkout', '-q', 'main');
+  commit(f.repo, 'main.js', 'module.exports = 2;\n');
+  git(f.repo, 'merge', '-q', '--no-ff', 'side', '-m', 'Merge complete feature\n\nDocs: integrated internal changes');
+  const tip = git(f.repo, 'rev-parse', 'HEAD').trim();
+  const proof = receipt(f, tip);
+  assert.ok(proof.review.commits.includes(side));
+  assert.equal(push(f, [tip]).status, 0);
+  receipt(f, tip, { review: { commits: proof.review.commits.filter(commit => commit !== side) } });
+  assert.equal(push(f, [tip]).status, 1);
+});
+
 test('separate docs acceptance reuses the earlier code batch without backend reruns', t => {
   const f = fixture(t);
   const code = commit(f.repo, 'service.js', 'module.exports = 1;\n');

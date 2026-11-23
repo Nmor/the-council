@@ -5,7 +5,11 @@ import { createRequire } from 'node:module';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 const { reconcile, memoryFiles } = createRequire(import.meta.url)('../../reconcile-delivery-memory.js');
+const script = fileURLToPath(new URL('../../reconcile-delivery-memory.js', import.meta.url));
 
 test('memory reconciliation preserves history and metadata while superseding old workflow rules', () => {
   const old = '---\nname: cross review\ntype: feedback\n---\nPreviously, wait for Codex.\n';
@@ -38,4 +42,28 @@ test('only operating memory indexes and known workflow memories are selected', t
   assert.deepEqual(new Set(memoryFiles(home, [extra])), new Set([
     join(memory, 'MEMORY.md'), join(memory, 'feedback_cross_review_codex.md'), join(extra, 'MEMORY.md'),
   ]));
+});
+
+test('CLI previews, backs up actual memories, applies once and leaves unrelated history intact', t => {
+  const home = mkdtempSync(join(tmpdir(), 'council-memory-cli-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const memory = join(home, 'projects', 'project', 'memory');
+  mkdirSync(memory, { recursive: true });
+  const index = join(memory, 'MEMORY.md');
+  writeFileSync(index, 'Active plan: original\n');
+  writeFileSync(join(memory, 'history.md'), 'Unchanged historical evidence\n');
+  const run = args => {
+    const result = spawnSync(process.execPath, [script, '--claude-home', home, ...args], { encoding: 'utf8', timeout: 10000 });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  assert.equal(run([]).changed, 1);
+  assert.equal(readFileSync(index, 'utf8'), 'Active plan: original\n');
+  const applied = run(['--apply']);
+  assert.equal(applied.changed, 1);
+  t.after(() => rmSync(applied.backup, { recursive: true, force: true }));
+  assert.deepEqual(JSON.parse(readFileSync(join(applied.backup, 'index.json'), 'utf8')), [index]);
+  assert.equal(readFileSync(join(applied.backup, '0.md'), 'utf8'), 'Active plan: original\n');
+  assert.equal(run(['--apply']).changed, 0);
+  assert.equal(readFileSync(join(memory, 'history.md'), 'utf8'), 'Unchanged historical evidence\n');
 });

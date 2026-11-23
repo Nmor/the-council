@@ -23,20 +23,29 @@ function sameBatch(proof, info) {
     JSON.stringify(proof.commits) === JSON.stringify(info.commits);
 }
 
-function readBatch(root, tip) {
+function readReview(root, tip) {
   const folder = path.join(root, '.council', 'proofs', 'batches', tip);
   const review = JSON.parse(fs.readFileSync(path.join(folder, 'review.json'), 'utf8'));
-  const gate = JSON.parse(fs.readFileSync(path.join(folder, 'gate.json'), 'utf8'));
   const info = batchInfo(root, review.base, tip);
-  for (const proof of [review, gate]) {
-    if (!sameBatch(proof, info) || !Number.isFinite(proof.at) ||
-        proof.at < info.at || proof.at > Date.now() + 10000 || proof.resolved_by !== undefined)
-      throw new Error('batch evidence must bind its exact base, complete commit list and final tree after commit');
-  }
+  validateBinding(review, info);
   const code = info.commits.some(commit => commitInfo(root, commit).files.some(file => classify(file) === 'code'));
-  const problems = [...reviewProblems(review, code), ...verificationProblems(gate, [gate], code)];
+  const problems = reviewProblems(review, code);
   if (problems.length) throw new Error(problems.join('; '));
-  return info;
+  return { ...info, code };
+}
+
+function validateBinding(proof, info) {
+  if (!sameBatch(proof, info) || !Number.isFinite(proof.at) ||
+      proof.at < info.at || proof.at > Date.now() + 10000 || proof.resolved_by !== undefined)
+    throw new Error('batch evidence must bind its exact base, complete commit list and final tree after commit');
+}
+
+function checkGate(root, info) {
+  const file = path.join(root, '.council', 'proofs', 'batches', info.commit, 'gate.json');
+  const gate = JSON.parse(fs.readFileSync(file, 'utf8'));
+  validateBinding(gate, info);
+  const problems = verificationProblems(gate, [gate], info.code);
+  if (problems.length) throw new Error(problems.join('; '));
 }
 
 // The integrated final commit must travel with every covered intermediate commit,
@@ -52,13 +61,16 @@ function batchCoverage(root, commits, tips) {
   for (const entry of entries) {
     if (!entry.isDirectory() || !OID.test(entry.name)) continue;
     let info;
-    try { info = readBatch(root, entry.name); }
+    try { info = readReview(root, entry.name); }
     catch (error) { diagnostics.push(`${entry.name.slice(0, 12)}: ${error.message}`); continue; }
+    let verified = false;
+    try { checkGate(root, info); verified = true; }
+    catch (error) { diagnostics.push(`${entry.name.slice(0, 12)}: ${error.message}`); }
     for (const member of info.commits) {
       const containing = tips.filter(tip => ancestor(root, member, tip));
       if (containing.some(tip => !ancestor(root, info.commit, tip)))
         problems.push(`${member.slice(0, 12)}: every pushed tip containing a batch member must include its accepted final commit`);
-      else if (containing.length && commits.includes(member)) covered.add(member);
+      else if (verified && containing.length && commits.includes(member)) covered.add(member);
     }
   }
   return { covered, problems, diagnostics };
