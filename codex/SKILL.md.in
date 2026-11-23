@@ -13,12 +13,11 @@ For code edits, read `rules-library/common/coding-style.md` and the applicable
 language's coding-style/testing guidance from that resource root before writing.
 Return-value handling applies to tests as well as production code.
 
-For substantial work, inspect existing implementation and the authoritative plan;
-consider architecture, implementation, quality, security and testing; include
-extended divisions only when relevant. Work locally by default. A concrete independent task can justify one native
-`council-*` helper; pass only needed context, bound its output and avoid nested delegation. Label actual
-independent review separately from your own analysis. Resolve concrete findings,
-verify the result, and update the existing plan's evidence and next steps.
+Inspect implementation and the authoritative plan; weigh architecture, quality,
+security, testing and relevant domains. Work locally by default. Use a native
+`council-*` helper only for a concrete independent task, with bounded context
+and output; avoid nested delegation. Label actual independent review separately.
+Resolve findings, verify and update the plan's evidence and next steps.
 
 Commit first, then review your own committed task/batch. Cross-agent approval is
 optional unless explicitly required. Deliver complete outcomes; run affected
