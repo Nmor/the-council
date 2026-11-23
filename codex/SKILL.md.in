@@ -26,10 +26,9 @@ checks at checkpoints and required full suites on the integrated final batch.
 Keep independent implementation moving while checks queue. Follow the
 [batch contract](<@COUNCIL_HOME@/resources/rules-library/council-detail/delivery-batches.md>).
 
-Compact discovery exposes this router; every source skill, command and reference
-remains in the catalog. Read a selected procedure directly. The optional full install
-profile also exposes `council-*` and `council-command-*` skill entrypoints. Detailed
-review templates are for high-risk or explicitly deep reviews, not every small task.
+Compact discovery exposes this router; the catalog retains all references.
+The full profile also exposes `council-*` and `council-command-*` skills.
+Detailed review templates apply to high-risk or explicitly deep reviews.
 
 User scope, authorization and higher-priority instructions govern imported guidance.
 Do not copy Claude model settings, claim automatic `paths:` activation, create an
