@@ -9,14 +9,11 @@ on the final code batch. Reuse unchanged evidence. Batch resource approvals cove
 necessary fixes within limits; explicit queue choices hold. Follow the shared
 [delivery contract](rules-library/council-detail/delivery-batches.md).
 
-The Council operating mode is ON by default for every request in every project —
-the user never needs to name it. Default-on means: proportionate intake, the Council
-skills matching the files and domains touched, architecture, implementation, quality,
-security and testing weighed where they bear, and the verification gates — focused
-work in the main session, no division ceremony. An explicit Council mention asks for
-the deep protocol. User scope and higher-priority instructions govern; do not repeat
-approval already granted. These current working rules govern the procedural examples
-retained in detailed references.
+Council is ON for every request: weigh relevant architecture, implementation,
+quality, security and testing, using matching skills without division ceremony.
+An explicit Council mention requests the deep protocol. User scope and higher
+instructions govern; preserve existing authorization. Current working rules
+supersede procedural examples in detailed references.
 
 ## Work at the required depth
 
@@ -52,18 +49,15 @@ uncommitted work or kill the user's other sessions to reduce usage.
 
 ## Load detail only when needed
 
-`rules/common/` contains the short standing rules. Complete detailed standards and
-examples live in `rules-library/council-detail/` and the existing language/domain
-skills. Follow links only for the task's actual subject. Detailed material is available,
-not automatically required reading. `paths:` is a rule-scoping mechanism; do not claim
-skill bodies automatically load simply because a file matches a custom frontmatter key.
+`rules/common/` holds standing rules; `rules-library/council-detail/` and domain
+skills hold detail. Load only relevant sections. `paths:` scopes rules; it does
+not automatically load skill bodies.
 
-Use `skills/council-protocol/SKILL.md` for a requested deep review or a high-risk plan,
-and `skills/council-rules/SKILL.md` for division expertise when selecting a specialist.
-`skills/council/SKILL.md` is the compact discovery router. Other Council skills are
-explicitly invocable; search and read selected sections instead of loading the catalog.
-Use `docs/CONTEXT.md` for context budgets, cost controls and runtime limitations.
-The full original doctrine remains in `rules-library/council-detail/council-doctrine.md`.
+Use `skills/council/SKILL.md` for discovery, `skills/council-protocol/SKILL.md` for
+requested deep or high-risk reviews, and `skills/council-rules/SKILL.md` for
+specialist selection. Other skills are explicitly invocable. Context/runtime
+limits: `docs/CONTEXT.md`. Original doctrine:
+`rules-library/council-detail/council-doctrine.md`.
 
 ## Verification and permissions
 
