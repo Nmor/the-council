@@ -231,7 +231,7 @@ for both runtimes, including local media verification.
 | Set up project instructions | [Project bootstrap](docs/PROJECT-BOOTSTRAP.md) |
 | Contribute and run checks | [Contributing](docs/CONTRIBUTING.md), [tests](tests/) |
 | Review known improvement work | [Skills and hooks audit](docs/SKILLS-HOOKS-AUDIT-2026-10-05.md) |
-| Follow releases | [CHANGELOG.md](CHANGELOG.md) |
+| Follow releases | [CHANGELOG.md](CHANGELOG.md), [v2 overview](docs/WHATS-NEW-V2.md) |
 
 Run the verifier for your runtime and the repository checks relevant to your change.
 A successful structural check does not certify every procedure, model response,
