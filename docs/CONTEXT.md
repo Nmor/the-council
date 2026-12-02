@@ -21,6 +21,24 @@ Full rule text and examples remain under `rules-library/council-detail/`. Curren
 `CLAUDE.md` and short rules govern their procedural interpretation. No automatic `@`
 imports pull the detailed library back into startup context.
 
+## Bounded plan reads and recovery
+
+Line limits alone do not bound context: a single plan line can contain a whole log.
+Read a named section with a UTF-8 output limit instead:
+
+```bash
+python3 scripts/plan-context.py /path/to/plan.md --heading 'Current handoff'
+```
+
+The response is at most 8 KB, including metadata. If `next_offset` is present,
+continue with `--offset` set to that value; the offset counts Unicode characters.
+The installed Codex copy is under `~/.codex/council/resources/scripts/`.
+This is a read-only view of the authoritative plan, not a replacement plan.
+Keep recovery handoffs to the goal, task state, paths, commits, evidence and next
+concrete edit (target 300–600 words). Keep function inventories and investigation
+notes in linked artifacts, and fetch only the part needed for the next edit.
+These are workflow/output bounds, not a guarantee about compaction frequency.
+
 ## Claude
 
 Fresh installs enable auto-compaction at the window tuned by Claude Code for the chosen
@@ -122,8 +140,9 @@ python3 bootstrap/context.py apply --codex-home ~/.codex --dry-run
 python3 bootstrap/context.py apply --codex-home ~/.codex
 ```
 
-This sets the auto-compact token limit to 100,000 and the concurrent spawned-agent
-limit to one. It preserves the primary model, effort and unrelated configuration.
+This limits concurrent spawned agents to one. It preserves an explicit compaction
+window; when none is set, the runtime chooses its model-aware default. It preserves
+the primary model, effort and unrelated configuration.
 A supported runtime must enforce those settings; instructions alone do not impose a
 hard global limit across independently launched sessions. Restart active sessions.
 

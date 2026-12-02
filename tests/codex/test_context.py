@@ -472,11 +472,22 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(actual['model_reasoning_effort'], 'high')
         self.assertEqual(actual['mcp_servers'], original['mcp_servers'])
         self.assertIn('# personal comment', text)
-        self.assertEqual(actual['model_auto_compact_token_limit'], 100000)
+        self.assertNotIn('model_auto_compact_token_limit', actual)
         self.assertEqual(actual['agents'], {'max_threads': 1, 'max_depth': 2,
                                           'max_concurrent_threads_per_session': 1})
         context.apply(self.home, 'codex', restore=True)
         self.assertEqual(snapshot(self.home), self.before)
+
+    def test_codex_preserves_explicit_compaction_window(self):
+        path = self.home / 'config.toml'
+        for limit in (100000, 150000, 200000):
+            with self.subTest(limit=limit):
+                original = self.before['config.toml'].decode()
+                path.write_text(f'model_auto_compact_token_limit = {limit}\n' + original,
+                                encoding='utf-8')
+                result = context.codex_payload(self.home)
+                actual = tomllib.loads(result['config.toml'].decode())
+                self.assertEqual(actual['model_auto_compact_token_limit'], limit)
 
     def test_dry_run_and_conflict_do_not_mutate(self):
         context.apply(self.home, 'claude', dry_run=True)

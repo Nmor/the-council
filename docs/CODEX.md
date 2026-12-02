@@ -147,7 +147,7 @@ and all 39 specialist roles. To expose every source skill and command as a names
 `install --skill-profile full`. Later installs retain the selected profile; older
 installations without profile metadata migrate to compact unless full is explicit.
 Read only relevant reference sections. See [context and session controls](CONTEXT.md)
-for the separate, reversible 100k compaction and one-helper runtime settings.
+for the separate, reversible one-helper runtime setting and preserved compaction defaults.
 
 Large pre-existing global or project instructions can also exhaust Codex's combined
 instruction budget. Check that the Council block loaded in the session; file-integrity
