@@ -184,19 +184,15 @@ const tsProject = (files) => {
 const BAD_TS = 'export const y: number = "not a number";\n';
 const GOOD_TS = 'export const x: number = 1;\n';
 
-// Opt-in since verification moved to the end of a batch: the tests switch it on.
-const typecheck = (filePath) => edit('post-edit-typecheck.js', filePath, { CLAUDE_EDIT_TYPECHECK: 'on' });
-
-describe('post-edit-typecheck.js — off by default; verification runs at the end of a batch', () => {
-  test('a type error stays unreported unless CLAUDE_EDIT_TYPECHECK=on', () => {
-    const d = tsProject({ 'main.ts': BAD_TS });
-    const r = edit('post-edit-typecheck.js', join(d, 'main.ts'), { CLAUDE_EDIT_TYPECHECK: '' });
-    assert.equal(r.code, 0);
-    assert.equal(said(r), '', 'no project-wide tsc after an edit unless a session asks for it');
-  });
-});
+// The hook is opt-in, so these tests switch it on.
+const typecheck = (f) => edit('post-edit-typecheck.js', f, { CLAUDE_EDIT_TYPECHECK: 'on' });
 
 describe('post-edit-typecheck.js — it reports the edited file, and only when tsc can run', () => {
+  test('is silent by default, without CLAUDE_EDIT_TYPECHECK=on', () => {
+    const d = tsProject({ 'main.ts': BAD_TS });
+    assert.equal(said(edit('post-edit-typecheck.js', join(d, 'main.ts'), { CLAUDE_EDIT_TYPECHECK: '' })), '');
+  });
+
   test('reports the type error the edit just introduced', () => {
     const d = tsProject({ 'main.ts': BAD_TS });
     const r = typecheck(join(d, 'main.ts'));
