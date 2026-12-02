@@ -8,9 +8,8 @@ import json
 import re
 import shlex
 import sys
-from pathlib import Path, PurePosixPath
-
 import tomllib
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('council_installer', ROOT / 'bootstrap/codex.py')
