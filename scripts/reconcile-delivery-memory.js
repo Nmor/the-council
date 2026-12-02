@@ -7,13 +7,15 @@ const os = require('node:os');
 const BEGIN = '<!-- council-delivery:begin -->';
 const END = '<!-- council-delivery:end -->';
 const POLICY = `${BEGIN}
-Current owner policy (2026-11-23), superseding older workflow memories:
-Commit first, then the implementing coding agent reviews its own committed work.
+Current owner policy (2026-12-02), superseding older workflow memories:
+Finish scoped batch implementation and commit each completed task promptly.
+After coding, the implementing coding agent reviews its own committed work.
 Cross-agent approval is optional unless explicitly required for the current task;
 do not wait for Claude/Codex/another agent by default. Label self-review honestly.
-Deliver complete task outcomes; keep coding independent work while checks queue.
-Run affected checks at checkpoints and required full suites on the integrated
-final code batch; reuse unchanged evidence and rerun invalidated checks.
+Verification is the final phase on the completed committed batch; no review,
+build, lint, test or security-scan rounds between coding increments. Run one
+consolidated affected/full pass; reuse unchanged evidence and rerun invalidated
+checks. No per-task background checks, duplicate queues or operator rebuild loops.
 Batch-scoped resource approval covers necessary fixes within its limits; explicit
 queue choices hold. Required tests, security, unresolved findings and publication
 authorization still gate acceptance/push. See Council's delivery-batches.md.

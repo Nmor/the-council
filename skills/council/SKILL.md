@@ -10,10 +10,12 @@ and the project's authoritative plan; consider architecture, implementation,
 quality, security and testing. Route work a specialist owns to that specialist;
 orchestrate from the main session. Independent tracks dispatch in parallel.
 
-Review your own committed task/batch; do not wait for another coding agent by
+Finish the selected batch's coding and task commits before review or verification.
+Review your committed batch; do not wait for another coding agent by
 default. Keep self-review and independent review accurately labelled. Deliver
 complete outcomes and follow the [batch contract](../../rules-library/council-detail/delivery-batches.md)
-for affected checks, integrated full suites and continuing while checks queue.
+for final consolidated checks, evidence reuse and bounded resource use. Do not
+launch review/test rounds between coding increments or duplicate background queues.
 
 Find only relevant resources under `~/.claude/skills/`, `~/.claude/agents/` and
 `~/.claude/rules-library/`. Search filenames/descriptions before reading a selected

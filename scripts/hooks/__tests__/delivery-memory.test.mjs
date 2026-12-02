@@ -18,6 +18,10 @@ test('memory reconciliation preserves history and metadata while superseding old
   assert.ok(next.includes('Previously, wait for Codex.'));
   assert.ok(next.includes('superseding older workflow memories'));
   assert.ok(next.includes('implementing coding agent reviews its own committed work'));
+  assert.ok(next.includes('Current owner policy (2026-12-02)'));
+  assert.ok(next.includes('Verification is the final phase'));
+  assert.ok(next.includes('No per-task background checks, duplicate queues'));
+  assert.ok(!next.includes('Run affected checks at checkpoints'));
   assert.equal(reconcile(next), next, 'installation must be idempotent');
 });
 

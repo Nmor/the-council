@@ -3,7 +3,7 @@
 > Size budget: 10 KB.
 
 Council, Claude, Codex and other coding agents follow the same sequence:
-complete implementation → local commit → self-review and required checks
+complete scoped batch implementation and task commits → final self-review and required checks
 → corrective commits and confirmation → authorized push of accepted work.
 No review rounds in worktrees. Reviews inspect committed objects directly.
 Cross-agent review is optional unless explicitly required by the owner/project.
@@ -13,8 +13,9 @@ Follow the [complete-outcome contract](../council-detail/delivery-batches.md).
 
 A coherent task or feature batch may have multiple implementation and correction
 commits. Review every constituent diff and affected consumers against the plan.
-Run affected checks at committed checkpoints, and required full suites on the
-integrated final code revision. Do not run a full suite for every helper commit.
+Review and verify only after the selected batch's implementation is complete.
+Run affected checks and required full suites on its integrated committed revision;
+do not interleave coding with per-task review, lint, tests or security scans.
 Rerun invalidated checks; keep unchanged evidence at its original input identity.
 Later docs-only commits may use separate docs verification without relabelling
 the earlier code evidence as a test of their tree.

@@ -2,10 +2,12 @@
 
 > Size budget: 5 KB.
 
-Deliver complete outcomes; commit first, then review your own committed work.
-Cross-agent review is optional unless required. Keep independent coding moving
-while checks queue. Run affected checks at checkpoints and required full suites
-on the final code batch. Reuse unchanged evidence. Batch resource approvals cover
+Finish scoped batch implementation, committing each completed task promptly.
+Review and verification are the final phase after coding, never between task
+commits. Cross-agent review is optional unless required. Run one consolidated
+affected/full verification pass; reuse unchanged evidence and rerun invalidated
+checks. No per-task background checks, duplicate queues or operator rebuild loops.
+Batch resource approvals cover
 necessary fixes within limits; explicit queue choices hold. Follow the shared
 [delivery contract](rules-library/council-detail/delivery-batches.md).
 

@@ -48,12 +48,15 @@ request. Do not recursively delegate or start a large workflow by default. Suppl
 paths, permitted edits, relevant plan excerpts, required evidence and an output bound. Inherit the parent model.
 When delegation is unavailable, perform the review locally and say so accurately.
 Deliver complete task outcomes, including consumers, wiring, UI, docs and failure paths.
-Commit promptly, then review your own committed work; cross-agent review is optional
+Finish scoped batch implementation, committing each completed task promptly.
+Review and verification are the final phase after coding, not between task commits.
+Review your committed work; cross-agent review is optional
 unless explicitly required. Label self-review honestly. Review a coherent task/batch
-in one round, fix all severities together and confirm affected behavior. Run affected
-checks at checkpoints and required full suites on the integrated final code batch,
-not every commit. Reuse unchanged evidence; rerun invalidated checks. Keep coding
-independent tasks while checks queue; do not wait for the owner to say “next”.
+in one round, fix all severities together and confirm affected behavior. Run one
+consolidated affected/full verification pass on the completed committed batch.
+Reuse unchanged evidence; rerun only invalidated checks and required final gates.
+No per-task background checks, duplicate queues or repeated operator rebuilds.
+Do not wait for the owner to say “next” for authorized work.
 Batch-scoped resource approval covers necessary fixes within its limits; explicit
 queue choices still hold. Read `@COUNCIL_HOME@/resources/rules-library/council-detail/delivery-batches.md`.
 

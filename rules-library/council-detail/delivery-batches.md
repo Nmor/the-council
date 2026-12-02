@@ -3,8 +3,8 @@
 > **Size budget: 8 KB** — `token-budget.mjs --check`.
 
 This shared contract applies to Claude, Codex and other coding agents. The owner
-policy of 2026-11-23 supersedes mandatory cross-agent approval and per-commit full
-suites. Commit first; review and test committed inputs. Security, required tests,
+policy of 2026-12-02 puts verification last, after the selected batch is built and
+committed. It supersedes per-task verification during coding. Security, required tests,
 honest evidence and publication authorization remain mandatory.
 
 ## Finish the feature
@@ -19,9 +19,10 @@ Do not rename five implementation steps as five completed tasks.
 Commit completed scoped implementation promptly, one task per commit; follow-up
 commits may complete or correct the same task. A batch can collect a coherent set
 of these commits without squashing or rewriting published history. A checkpoint
-is not a reason to yield. Continue to the outcome's acceptance, then the next ready
-task under existing authorization. Keep independent implementation moving while
-checks or reviews wait; only dependent work waits on a broken invariant.
+is not a reason to yield. Finish the selected batch's scoped implementation before
+starting its review or verification. Do not interleave coding increments with
+builds, tests, lint, security scans or review rounds. A commit queues acceptance
+work in the plan; it does not automatically launch a check process.
 
 ## Review after committing
 
@@ -42,9 +43,9 @@ shows wider impact. Keep unresolved findings explicit; none may be published.
 
 ## Verify the integrated batch
 
-Run affected tests, strict lint and relevant security checks on committed
-implementation checkpoints. Run the required full suites once on the integrated
-final code revision of a batch, not on every helper or correction commit. A
+After implementation is complete, freeze the committed batch and run one coherent
+review plus affected tests, strict lint, security checks and required full suites
+as the final phase. Do not run verification after every task or helper commit. A
 necessary correction reruns checks whose inputs or behavior it invalidates; an
 unrelated docs change does not restart backend coverage. Existing required suite,
 coverage and runtime acceptance criteria are preserved. A required full run that
@@ -59,8 +60,9 @@ range and final tree, and cannot approve later unreviewed descendants.
 
 Use one shared heavy-test slot across agents/IDEs. Record its PID, owner, batch,
 command and limits in the existing plan; inspect the process before claiming or
-reclaiming it. Never kill another agent's run. Small targeted checks and coding
-can continue while heavy suites queue. An owner-approved bounded exception covers
+reclaiming it. Never kill another agent's run. Do not launch duplicate queued runs
+or repeatedly rebuild test operators while the selected batch is still changing.
+Reuse existing runners and fixtures. An owner-approved bounded exception covers
 the named batch and necessary fixes within the approved limits; it is not tied
 to one SHA. Recheck resource conditions before each run. A change of batch, hard
 limit, authorization or the owner's explicit queue choice needs a fresh decision.

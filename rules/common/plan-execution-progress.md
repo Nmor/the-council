@@ -9,6 +9,11 @@ action. A partial task names its remaining step. Update at meaningful milestones
 and before handoff/compaction; replace stale current state instead of appending
 another history. Resume from the handoff and active task, then read needed inputs.
 
+Finish scoped batch implementation and commit each completed task promptly.
+Queue acceptance in the plan, not as per-task background processes. Review and
+verification are the final phase after coding, with one consolidated run and no
+duplicate queues. Corrections get follow-up commits and affected confirmation.
+
 Use stable IDs and the shared [task contract](../../rules-library/council-detail/plan-task-breakdown.md)
 in trackers and agent results. Done status and claim levels: `done-criteria.md`. Avoid duplicating
 the same
