@@ -34,6 +34,10 @@
       "Read(**/terraform.tfstate.backup)"
     ]
   },
+  "fallbackModel": [
+    "opus",
+    "sonnet"
+  ],
   "skillOverrides": {
     "django-patterns": "off",
     "django-testing": "off",
@@ -265,13 +269,19 @@
       }
     ]
   },
+  "disableWorkflows": true,
+  "enableArtifact": false,
+  "workflowSizeGuideline": "small",
   "enabledPlugins": {
     "claude-security@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
     "ponytail@ponytail": true,
     "ui-ux-pro-max@ui-ux-pro-max-skill": true,
     "gopls-lsp@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true
+    "typescript-lsp@claude-plugins-official": true,
+    "understand-anything@understand-anything": true,
+    "modern-web-guidance@claude-plugins-official": true,
+    "impeccable@impeccable": true
   },
   "extraKnownMarketplaces": {
     "claude-plugins-official": {
@@ -291,18 +301,39 @@
         "source": "github",
         "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
       }
+    },
+    "understand-anything": {
+      "source": {
+        "source": "github",
+        "repo": "Egonex-AI/Understand-Anything"
+      }
+    },
+    "googlechrome": {
+      "source": {
+        "source": "github",
+        "repo": "googlechrome/modern-web-guidance"
+      }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable"
+      }
     }
   },
   "effortLevel": "xhigh",
   "modelSettings": {
     "claude-opus-5": {
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
       "effortLevel": "xhigh"
+    },
+    "claude-fable-5": {
+      "effortLevel": "medium"
     }
   },
+  "autoCompactEnabled": true,
   "switchModelsOnFlag": true,
-  "agentPushNotifEnabled": true,
-  "enableArtifact": false,
-  "disableWorkflows": true,
-  "workflowSizeGuideline": "small",
-  "autoCompactEnabled": true
+  "agentPushNotifEnabled": true
 }

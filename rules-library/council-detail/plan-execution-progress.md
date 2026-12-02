@@ -33,12 +33,15 @@ integration, compatibility, documentation or required security checks.
 
 ## Bound sustained work
 
-Give each substantive work block one observable outcome and a stopping condition:
-verified delivery, a useful checkpoint, or an evidenced external blocker. Reuse
-the active task's acceptance; do not create a separate plan or budget questionnaire.
+Work through the active task's full acceptance, respecting an owner's explicit
+stop or pause. A commit, checkpoint or partial result preserves progress; it is not
+task completion or, by itself, a reason to end authorized work. Finish the scoped
+batch coding before its final review and checks. Yield for
+an evidenced external blocker only when no other authorized work can progress.
+Reuse the task's acceptance; do not create a separate plan or budget questionnaire.
 During sustained work, review progress and reported context about every 60 minutes
 and at milestones. This is a checkpoint default, not a forced timeout or a claim
-that a hook measures elapsed time. Continue authorized work that is making progress.
+that a hook measures elapsed time.
 
 - Keep normal working context below 150K when the client exposes token usage;
   consider a checkpoint around 100K before the next large investigation. These

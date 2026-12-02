@@ -31,23 +31,20 @@ supersede procedural examples in detailed references.
 
 ## Delegate deliberately
 
-Default to no subagents for work the main session can finish efficiently. When a
-specialist adds independent evidence or owns a separable deliverable, give it the
-objective, exact paths, relevant excerpts, acceptance check and a concise output limit.
-Queue additional useful work instead of launching several overlapping reviews. Reuse
-an existing helper; stop it when its task ends. Keep tool I/O parallel where useful
-without inventing more model sessions. Do not copy the whole conversation, historical
-plan or Council library into a helper.
+Route to professionals first (owner decision 2026-11-15): specialist-owned
+work goes to that specialist; the main session orchestrates. Brief each with
+objective, exact paths, acceptance and an output limit. Independent work
+dispatches in parallel; dependent steps sequential. Bounds: machine load and
+context budgets, not a helper count. No recursive delegation; never copy the
+whole conversation or Council library into a brief.
 
 ## Keep context useful
 
-Read the current handoff and relevant sections of the single authoritative plan.
-Search before opening large files; read only the needed reference sections. Keep
-verbose test/log output in files and return results, failure details and evidence paths.
-Checkpoint in the plan as `plan-execution-progress.md` says; compact at useful
-boundaries and start fresh for unrelated work. Do not claim to have
-compacted or cleared a session without the runtime actually doing it. Never discard
-uncommitted work or kill the user's other sessions to reduce usage.
+Read the current handoff and relevant plan sections. Search before opening
+large files. Keep verbose output in files; return results and evidence paths.
+Checkpoint per `plan-execution-progress.md`; compact at useful boundaries.
+Never claim a compaction the runtime did not do, discard uncommitted work, or
+kill the user's other sessions to reduce usage.
 
 ## Load detail only when needed
 
