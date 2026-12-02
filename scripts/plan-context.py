@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Read one Markdown plan section without flooding an agent's context."""
+"""Read one Markdown plan section without flooding an agent's context.
+
+Size budget: 4 KB.
+"""
 from __future__ import annotations
 
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 
-HEADING = re.compile(r'^(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$')
+HEADING = re.compile(r'^(#{1,6})[ \t]+(.+?)[ \t]*$')
 FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})')
 
 
@@ -28,7 +32,8 @@ def section(text: str, title: str) -> str:
         elif not fence:
             match = HEADING.match(line.rstrip('\r\n'))
             if match:
-                headings.append((offset, len(match.group(1)), match.group(2)))
+                name = re.sub(r'[ \t]+#+[ \t]*$', '', match.group(2))
+                headings.append((offset, len(match.group(1)), name))
         offset += len(line)
     matches = [row for row in headings if row[2] == wanted]
     if len(matches) != 1:
@@ -84,8 +89,8 @@ def main() -> None:
     except (OSError, ValueError) as error:
         parser.exit(2, f'plan-context: {error}\n')
     # Write bytes so the measured UTF-8 bound also holds on Windows consoles.
-    import sys
-    sys.stdout.buffer.write(payload)
+    if sys.stdout.buffer.write(payload) != len(payload):
+        raise OSError('Incomplete plan-context output')
 
 
 if __name__ == '__main__':

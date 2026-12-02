@@ -72,10 +72,10 @@ that a hook measures elapsed time.
   record actual terminal status. Reuse evidence only for unchanged relevant inputs.
 
 For long-line plans, use Council's `scripts/plan-context.py PLAN --heading TITLE`
-(installed Codex: `council/resources/scripts/`). Its byte-bounded output names the
+(installed Codex: `council/resources/scripts/`). Its bounded output names the
 next character offset when more is needed. Do not use a line limit alone as a
-context bound. Keep code maps and investigation detail in linked artifacts rather
-than copying them into every recovery summary.
+context bound. Keep code maps and investigation detail in linked artifacts instead
+of copying them into recovery summaries.
 
 At a boundary, replace the current handoff with the compact record below. Aim for
 300–600 words or less; required acceptance, uncertainties and exact next actions

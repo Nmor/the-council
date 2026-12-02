@@ -17,6 +17,10 @@ class PlanContextTests(unittest.TestCase):
         self.assertEqual(reader.section(text, 'Active'),
                          '## Active\nbody\n```md\n## Fake\n```\n### Child\nchild\n')
 
+    def test_literal_trailing_hash_is_part_of_the_heading(self):
+        self.assertEqual(reader.section('## C#\nbody\n', 'C#'), '## C#\nbody\n')
+        self.assertEqual(reader.section('## C# ##\nbody\n', 'C#'), '## C# ##\nbody\n')
+
     def test_missing_or_ambiguous_heading_is_refused(self):
         for text, title in [('# Plan\n', 'Missing'), ('## A\n## A\n', 'A')]:
             with self.subTest(text=text), self.assertRaises(ValueError):
