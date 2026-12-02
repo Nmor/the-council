@@ -184,10 +184,22 @@ const tsProject = (files) => {
 const BAD_TS = 'export const y: number = "not a number";\n';
 const GOOD_TS = 'export const x: number = 1;\n';
 
+// Opt-in since verification moved to the end of a batch: the tests switch it on.
+const typecheck = (filePath) => edit('post-edit-typecheck.js', filePath, { CLAUDE_EDIT_TYPECHECK: 'on' });
+
+describe('post-edit-typecheck.js — off by default; verification runs at the end of a batch', () => {
+  test('a type error stays unreported unless CLAUDE_EDIT_TYPECHECK=on', () => {
+    const d = tsProject({ 'main.ts': BAD_TS });
+    const r = edit('post-edit-typecheck.js', join(d, 'main.ts'), { CLAUDE_EDIT_TYPECHECK: '' });
+    assert.equal(r.code, 0);
+    assert.equal(said(r), '', 'no project-wide tsc after an edit unless a session asks for it');
+  });
+});
+
 describe('post-edit-typecheck.js — it reports the edited file, and only when tsc can run', () => {
   test('reports the type error the edit just introduced', () => {
     const d = tsProject({ 'main.ts': BAD_TS });
-    const r = edit('post-edit-typecheck.js', join(d, 'main.ts'));
+    const r = typecheck(join(d, 'main.ts'));
     assert.equal(r.code, 0, 'PostToolUse cannot block — the edit has already landed');
     assert.match(advice(r), /TypeScript errors in main\.ts/);
     assert.match(advice(r), /TS2322/, 'it must quote tsc, not just announce that tsc ran');
@@ -195,32 +207,32 @@ describe('post-edit-typecheck.js — it reports the edited file, and only when t
 
   test('reports a project failure without pinning another file error on the edit', () => {
     const d = tsProject({ 'other.ts': GOOD_TS, 'main.ts': BAD_TS });
-    const r = edit('post-edit-typecheck.js', join(d, 'other.ts'));
+    const r = typecheck(join(d, 'other.ts'));
     assert.match(advice(r), /project check did not pass/);
     assert.doesNotMatch(advice(r), /TypeScript errors in other/);
   });
 
   test('stays silent when the edited TypeScript file type-checks clean', () => {
     const d = tsProject({ 'main.ts': GOOD_TS });
-    assert.equal(said(edit('post-edit-typecheck.js', join(d, 'main.ts'))), '');
+    assert.equal(said(typecheck(join(d, 'main.ts'))), '');
   });
 
   test('does not run tsc for a JavaScript file', () => {
     const d = tsProject({ 'main.ts': BAD_TS });
     writeFileSync(join(d, 'app.js'), 'const a = 1;\n', 'utf8');
-    assert.equal(said(edit('post-edit-typecheck.js', join(d, 'app.js'))), '');
+    assert.equal(said(typecheck(join(d, 'app.js'))), '');
   });
 
   test('reports an unavailable check when there is no tsconfig.json above the file', () => {
     const f = fixture('loose.ts', BAD_TS);
-    const r = edit('post-edit-typecheck.js', f);
+    const r = typecheck(f);
     assert.equal(r.code, 0);
     assert.match(said(r), /no tsconfig\.json found.*No passing check is claimed/);
   });
 
   test('stays silent when the file was deleted between the edit and the check', () => {
     const d = tsProject({ 'main.ts': BAD_TS });
-    const r = edit('post-edit-typecheck.js', join(d, 'gone.ts'));
+    const r = typecheck(join(d, 'gone.ts'));
     assert.equal(r.code, 0);
     assert.equal(said(r), '');
   });

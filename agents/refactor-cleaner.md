@@ -79,8 +79,9 @@ For each item to remove:
 
 - Start with SAFE items only
 - Remove one category at a time: deps -> exports -> files -> duplicates
-- Run tests after each batch
-- Commit after each batch
+- Record each removal's reference proof and commit each category on its own, so a
+  later failure can be bisected to one commit
+- Build and tests run once, after the last category
 
 ### 4. Consolidate Duplicates
 
@@ -101,16 +102,21 @@ Before removing:
 - [ ] **Not capability owed by a replacement — checked the superseded service's own branches**
 - [ ] Tests pass after removal
 
-After each batch:
+After each category:
+
+- [ ] Reference proof recorded for every removed item
+- [ ] Committed with descriptive message
+
+When the cleanup is complete (one final pass):
 
 - [ ] Build succeeds
-- [ ] Tests pass
-- [ ] Committed with descriptive message
+- [ ] Tests pass; on a failure, bisect by reverting category commits
 
 ## Key Principles
 
 1. **Start small** -- one category at a time
-2. **Test often** -- after every batch
+2. **Verify once, at the end** -- build and tests after the last category; per-category
+   commits keep a failure easy to locate
 3. **Be conservative** -- when in doubt, don't remove; unfinished is not useless, and the
    information in a half-built capability outlives the few lines it costs to keep
 4. **Document** -- descriptive commit messages per batch

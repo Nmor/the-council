@@ -8,6 +8,11 @@
  * Runs after Edit tool use on TypeScript files. Walks up from the file's
  * directory to find the nearest tsconfig.json, then runs tsc --noEmit
  * and reports only errors related to the edited file.
+ *
+ * Off unless CLAUDE_EDIT_TYPECHECK=on. Verification runs once, after a batch's
+ * coding is complete (delivery-batches.md); a whole-project tsc after every edit
+ * is the per-increment check that policy rules out, and on a large project it
+ * costs more than the edit. The batch's final pass still typechecks.
  */
 
 const { execFileSync } = require("child_process");
@@ -56,6 +61,7 @@ function reportFailure(input, file, resolved, directory, error) {
 }
 
 function checkFile(input) {
+  if (process.env.CLAUDE_EDIT_TYPECHECK !== "on") return;
   const file = input.tool_input?.file_path;
   if (!file || !/\.(ts|tsx)$/.test(file)) return;
   const resolved = path.resolve(file);

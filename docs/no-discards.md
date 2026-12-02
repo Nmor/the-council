@@ -39,7 +39,7 @@ Operator override: `export CLAUDE_NO_DISCARDS_HOOK=off`.
 | Hook                       | What it does                                         |
 | -------------------------- | ---------------------------------------------------- |
 | post-edit-format.js        | Auto-format JS/TS with Prettier                      |
-| post-edit-typecheck.js     | Run `tsc --noEmit` on touched .ts / .tsx             |
+| post-edit-typecheck.js     | Opt-in (`CLAUDE_EDIT_TYPECHECK=on`): `tsc --noEmit` on touched .ts / .tsx |
 | post-edit-console-warn.js  | Warn on console.log (non-blocking; predates Layer 1) |
 
 Layer 1 supersedes the warn-only console hook for blocking semantics, but the

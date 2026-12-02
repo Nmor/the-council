@@ -1,14 +1,14 @@
-> Current owner policy (2026-11-09): commit the complete task first; review and test committed
-> revisions afterward, without review worktrees. Enforce all required acceptance before push, not
-> commit. Local commits are checkpoints, not completion claims. Terse milestone updates. Older
-> timing instructions below are superseded.
+> Current owner policy (2026-12-02): finish the batch's coding, committing each task; review
+> and verification are the final phase on the committed batch, without review worktrees.
+> Enforce all required acceptance before push, not commit. Local commits are checkpoints, not
+> completion claims. Terse milestone updates. Older timing instructions below are superseded.
 
 The [delivery batch contract](delivery-batches.md) is current: complete the whole
 accepted outcome; self-review committed work; do not wait for another coding
-agent unless explicitly required. Required full suites belong to the integrated
-final code batch, not every internal commit. Keep coding ready independent work
-while checks queue. Resource exceptions cover the authorized batch and necessary
-fixes within their limits; explicit owner queue choices remain binding.
+agent unless explicitly required. Review, affected checks and required full suites
+run once, after the batch's coding is complete, never between coding increments.
+Resource exceptions cover the authorized batch and necessary fixes within their
+limits; explicit owner queue choices remain binding.
 
 # Task execution and progress
 
