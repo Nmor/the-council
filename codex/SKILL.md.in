@@ -19,10 +19,10 @@ security, testing and relevant domains. Work locally by default. Use a native
 and output; avoid nested delegation. Label actual independent review separately.
 Resolve findings, verify and update the plan's evidence and next steps.
 
-Commit first, then review your own committed task/batch. Cross-agent approval is
-optional unless explicitly required. Deliver complete outcomes; run affected
-checks at checkpoints and required full suites on the integrated final batch.
-Keep independent implementation moving while checks queue. Follow the
+Finish the selected batch's coding and task commits before review or verification.
+Review your committed batch; cross-agent approval is optional unless required.
+Run one final consolidated affected/full verification pass. Reuse valid evidence;
+no per-task background checks, duplicate queues or operator rebuild loops. Follow the
 [batch contract](<@COUNCIL_HOME@/resources/rules-library/council-detail/delivery-batches.md>).
 
 Compact discovery exposes this router; the catalog retains all references.
