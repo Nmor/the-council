@@ -41,7 +41,7 @@ def project_plan(home, cwd):
         if not Path(root).is_absolute() or not Path(plan).is_absolute():
             raise ValueError("project root and plan must be absolute paths")
         scope = entry.get("scope", "tree")
-        if scope not in {"tree", "exact"}:
+        if not isinstance(scope, str) or scope not in {"tree", "exact"}:
             raise ValueError("project scope must be tree or exact")
         root = Path(root).resolve()
         if current == root or (scope == "tree" and root in current.parents):

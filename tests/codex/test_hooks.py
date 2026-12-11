@@ -76,9 +76,11 @@ class HookTests(unittest.TestCase):
         self.assertNotIn("No plan is registered", response["hookSpecificOutput"]["additionalContext"])
 
     def test_unknown_project_scope_is_a_configuration_error(self):
-        self.register([{"root": str(self.root), "plan": str(self.plan), "scope": "all"}])
-        with self.assertRaisesRegex(ValueError, "scope must be tree or exact"):
-            hooks.project_plan(self.home, self.root)
+        for scope in ("all", [], {}, None, 1):
+            with self.subTest(scope=scope):
+                self.register([{"root": str(self.root), "plan": str(self.plan), "scope": scope}])
+                with self.assertRaisesRegex(ValueError, "scope must be tree or exact"):
+                    hooks.project_plan(self.home, self.root)
 
     def test_patch_parser_preserves_multiple_operations_and_content(self):
         patch = "*** Begin Patch\n*** Add File: src/a.py\n+print(1)\n*** Update File: src/b.py\n*** Move to: src/c.py\n-old\n+new\n*** Delete File: src/d.py\n*** End Patch"
