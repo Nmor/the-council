@@ -196,6 +196,52 @@ class ChoiceTests(unittest.TestCase):
         (self.home / 'models_cache.json').unlink()
         self.assertEqual(self.choose('[deep]\nmodel = "anything"\n'), {'deep': {'model': 'anything'}})
 
+    def test_effort_only_checks_the_inherited_model(self):
+        (self.home / 'config.toml').write_text('model = "small-one"\n')
+        with self.assertRaisesRegex(ValueError, 'offers no'):
+            self.choose('[security]\neffort = "xhigh"\n')
+        self.assertEqual(self.choose('[deep]\neffort = "medium"\n'), {'deep': {'effort': 'medium'}})
+
+    def test_bad_effort_is_refused_without_a_model_cache(self):
+        (self.home / 'models_cache.json').unlink()
+        with self.assertRaisesRegex(ValueError, 'unknown effort'):
+            self.choose('[deep]\neffort = "typo"\n')
+
+    def test_model_only_steps_down_instead_of_refusing_the_default(self):
+        self.choose('[security]\nmodel = "small-one"\n')
+        self.assertEqual(tuning.role_settings('security-reviewer', agent('opus'), self.home),
+                         [('model', 'small-one'), ('model_reasoning_effort', 'medium')])
+
+    def test_known_model_without_a_compatible_effort_is_refused(self):
+        with self.assertRaisesRegex(ValueError, 'compatible default effort'):
+            self.choose('[deep]\nmodel = "hidden-one"\n')
+        (self.home / tuning.CHOICES).unlink()
+        (self.home / 'config.toml').write_text('model = "hidden-one"\n')
+        with self.assertRaisesRegex(ValueError, 'compatible effort'):
+            tuning.role_settings('code-reviewer', agent('opus'), self.home)
+
+    def test_explicit_extended_effort_requires_model_support(self):
+        cache = self.home / 'models_cache.json'
+        models = json.loads(cache.read_text())
+        models['models'][1]['supported_reasoning_levels'].append({'effort': 'ultra'})
+        cache.write_text(json.dumps(models))
+        self.choose('[deep]\neffort = "ultra"\n')
+        self.assertEqual(tuning.role_settings('code-reviewer', agent('opus'), self.home),
+                         [('model_reasoning_effort', 'ultra')])
+
+    def test_invalid_override_refuses_install_without_changing_the_home(self):
+        (self.home / 'config.toml').write_bytes(tuning.tuned_config(self.home))
+        cache = self.home / 'models_cache.json'
+        models = json.loads(cache.read_text())
+        models['models'][0]['priority'] = -1
+        cache.write_text(json.dumps(models))
+        (self.home / tuning.CHOICES).write_text('[security]\neffort = "xhigh"\n')
+        before = {p.relative_to(self.home): p.read_bytes() for p in self.home.rglob('*') if p.is_file()}
+        with self.assertRaisesRegex(ValueError, 'offers no'):
+            installer.install(self.home, ROOT)
+        after = {p.relative_to(self.home): p.read_bytes() for p in self.home.rglob('*') if p.is_file()}
+        self.assertEqual(after, before)
+
 
 class ConfigTests(unittest.TestCase):
     def setUp(self):

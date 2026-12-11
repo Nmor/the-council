@@ -23,6 +23,7 @@ from pathlib import Path
 WEIGHT_BY_DECLARED = {'haiku': 'light', 'sonnet': 'everyday', 'opus': 'deep', 'fable': 'strategic'}
 EFFORTS = {'light': 'low', 'everyday': 'medium', 'deep': 'high', 'security': 'xhigh', 'strategic': 'xhigh'}
 LEVELS = ('low', 'medium', 'high', 'xhigh')
+KNOWN_EFFORTS = frozenset((*LEVELS, 'none', 'minimal', 'max', 'ultra'))
 STRATEGIC_ROLES = {'architect', 'planner', 'strategy-reviewer'}
 SECURITY_ROLES = {'security-reviewer', 'compliance-reviewer', 'payments-reviewer',
                   'health-reviewer', 'education-reviewer', 'risk-reviewer'}
@@ -89,12 +90,16 @@ def load_choices(home: Path) -> dict[str, dict[str, str]]:
         if (weight not in EFFORTS or not isinstance(pick, dict) or not pick or set(pick) - {'model', 'effort'}
                 or not all(isinstance(value, str) for value in pick.values())):
             raise ValueError(f'{path}: [{weight}] must be one of {sorted(EFFORTS)} with a model and/or an effort')
-        model, effort = pick.get('model'), pick.get('effort', EFFORTS[weight])
+        model, effort = pick.get('model', session_model(home)), pick.get('effort')
         levels = _levels(models, model)
-        if models is not None and model is not None and levels is None:
+        if models is not None and 'model' in pick and levels is None:
             raise ValueError(f'{path}: [{weight}] model {model!r} is not in this account\'s model list')
-        if levels is not None and effort not in levels:
+        if effort is not None and effort not in KNOWN_EFFORTS:
+            raise ValueError(f'{path}: [{weight}] unknown effort {effort!r}')
+        if effort is not None and levels is not None and effort not in levels:
             raise ValueError(f'{path}: [{weight}] {model} offers no {effort!r} effort')
+        if effort is None and levels is not None and _step(EFFORTS[weight], models, model) is None:
+            raise ValueError(f'{path}: [{weight}] {model} offers no compatible default effort')
     return choices
 
 
@@ -113,7 +118,10 @@ def role_settings(slug: str, text: str, home: Path) -> list[tuple[str, str]]:
     if weight is None:
         return []
     pick = load_choices(home).get(weight, {})
-    effort = pick.get('effort') or _step(EFFORTS[weight], _models(home), pick.get('model') or session_model(home))
+    models, model = _models(home), pick.get('model') or session_model(home)
+    effort = pick.get('effort') or _step(EFFORTS[weight], models, model)
+    if effort is None and _levels(models, model) is not None:
+        raise ValueError(f'{home}: {model} offers no compatible effort for {weight}')
     effort = effort or min(EFFORTS[weight], 'high', key=LEVELS.index)  # levels unknown: every model offers up to high
     return ([('model', pick['model'])] if 'model' in pick else []) + [('model_reasoning_effort', effort)]
 
