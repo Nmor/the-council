@@ -1,0 +1,166 @@
+"""What the Council tunes in Codex, automatically, on whatever plan the owner has.
+
+- The model: Codex caches the account's own model list (models_cache.json), ranked by OpenAI with its go-to model
+  first. Where the owner set no `model`, the Council sets the first-listed one, so sessions and every role (which
+  inherit it) run on the account's best model; each install refreshes it. Plans differ, so no name is shipped.
+- The effort: each role works at a weight, light, everyday, deep (every reviewer) or strategic (the architect, the
+  planner and the strategy reviewer: done once, done well), and the weight sets its reasoning effort, stepped down
+  to the highest level the model offers. The shared agent files state a role's weight in Claude Code's `model:`
+  field, so WEIGHT_BY_DECLARED is the one place Codex reads those names; a role stating none takes it from its kind.
+- council-models.toml, optional, picks other models from the account's list per weight; its deep pick also becomes
+  `/review`'s model.
+- Codex compacts after a reply once the context is 80% full, so an idle thread doesn't make the next turn re-read all
+  of it. The Council's lines go at the top of config.toml only where the owner set none, and come out on uninstall
+  only while they are still the Council's.
+"""
+from __future__ import annotations
+
+import json
+import re
+import tomllib
+from pathlib import Path
+
+WEIGHT_BY_DECLARED = {'haiku': 'light', 'sonnet': 'everyday', 'opus': 'deep', 'fable': 'strategic'}
+EFFORTS = {'light': 'low', 'everyday': 'medium', 'deep': 'high', 'strategic': 'xhigh'}
+LEVELS = ('low', 'medium', 'high', 'xhigh')
+STRATEGIC_ROLES = {'architect', 'planner', 'strategy-reviewer'}
+ROLE_KEYS = {'model', 'model_reasoning_effort'}
+CHOICES = 'council-models.toml'
+COMPACT_LINE = 'model_post_turn_compact_threshold_percent = 80  # The Council: compact after a reply once 80% full.\n'
+COUNCIL_LINES = re.compile(r'\A(?:[a-z_]+ = [^\n#]*  # The Council: [^\n]*\n)*')
+
+
+def _read(path: Path) -> bytes | None:
+    return path.read_bytes() if path.exists() else None
+
+
+def _models(home: Path) -> list[dict] | None:
+    """The account's models as Codex caches them; None before Codex has fetched the list."""
+    raw = _read(home / 'models_cache.json')
+    if raw is None:
+        return None
+    cached = json.loads(raw)
+    models = cached.get('models', []) if isinstance(cached, dict) else cached
+    return [m for m in models if isinstance(m, dict) and isinstance(m.get('slug'), str)]
+
+
+def _levels(models: list[dict] | None, slug: str | None) -> set | None:
+    found = [m for m in models or [] if m['slug'] == slug]
+    return {level.get('effort') for level in found[0].get('supported_reasoning_levels', [])} if found else None
+
+
+def _step(effort: str, models: list[dict] | None, model: str | None) -> str | None:
+    """The highest level up to `effort` that `model` offers; None where its levels are unknown."""
+    offered = _levels(models, model)
+    if offered is None:
+        return None
+    return max((level for level in LEVELS[:LEVELS.index(effort) + 1] if level in offered), key=LEVELS.index, default=None)
+
+
+def top_model(home: Path) -> str | None:
+    """The account's first-listed model: OpenAI's own ranking puts its go-to model first."""
+    listed = [m for m in _models(home) or [] if m.get('visibility') == 'list' and isinstance(m.get('priority'), int)]
+    return min(listed, key=lambda m: m['priority'])['slug'] if listed else None
+
+
+def weight_for(slug: str, text: str) -> str | None:
+    """A role's weight; None for a role that keeps the parent's effort."""
+    if slug in STRATEGIC_ROLES:
+        return 'strategic'
+    front = re.match(r'^---\r?\n(.*?)\r?\n---\r?\n', text, re.S)
+    declared = re.search(r'^model:\s*([a-z]+)\s*$', front.group(1), re.M) if front else None
+    if declared and declared.group(1) in WEIGHT_BY_DECLARED:
+        return WEIGHT_BY_DECLARED[declared.group(1)]
+    return 'deep' if slug.endswith('-reviewer') else None
+
+
+def load_choices(home: Path) -> dict[str, dict[str, str]]:
+    """The owner's optional picks per weight, checked against this account's model list; {} where they made none."""
+    path = home / CHOICES
+    if not path.exists():
+        return {}
+    choices = tomllib.loads(path.read_text(encoding='utf-8'))
+    models = _models(home)
+    for weight, pick in choices.items():
+        if (weight not in EFFORTS or not isinstance(pick, dict) or not pick or set(pick) - {'model', 'effort'}
+                or not all(isinstance(value, str) for value in pick.values())):
+            raise ValueError(f'{path}: [{weight}] must be one of {sorted(EFFORTS)} with a model and/or an effort')
+        model, effort = pick.get('model'), pick.get('effort', EFFORTS[weight])
+        levels = _levels(models, model)
+        if models is not None and model is not None and levels is None:
+            raise ValueError(f'{path}: [{weight}] model {model!r} is not in this account\'s model list')
+        if levels is not None and effort not in levels:
+            raise ValueError(f'{path}: [{weight}] {model} offers no {effort!r} effort')
+    return choices
+
+
+def session_model(home: Path) -> str | None:
+    """The model a role inherits: the owner's own `model`, else the account's first-listed one."""
+    config = _read(home / 'config.toml')
+    pinned = tomllib.loads(config.decode('utf-8')).get('model') if config else None
+    return pinned if isinstance(pinned, str) else top_model(home)
+
+
+def role_settings(slug: str, text: str, home: Path) -> list[tuple[str, str]]:
+    """The model and effort keys a role's agent file carries: the owner's pick where made, else its weight's effort."""
+    weight = weight_for(slug, text)
+    if weight is None:
+        return []
+    pick = load_choices(home).get(weight, {})
+    effort = pick.get('effort') or _step(EFFORTS[weight], _models(home), pick.get('model') or session_model(home))
+    effort = effort or min(EFFORTS[weight], 'high', key=LEVELS.index)  # levels unknown: every model offers up to high
+    return ([('model', pick['model'])] if 'model' in pick else []) + [('model_reasoning_effort', effort)]
+
+
+def untuned_config(home: Path) -> bytes | None:
+    """config.toml without the Council's lines; None when it holds none."""
+    return without_council_lines(_read(home / 'config.toml'))
+
+
+def without_council_lines(config: bytes | None) -> bytes | None:
+    if config is None:
+        return None
+    text = config.decode('utf-8')
+    kept = COUNCIL_LINES.sub('', text, count=1)
+    return kept.encode('utf-8') if kept != text else None
+
+
+def tuned_config(home: Path) -> bytes | None:
+    """config.toml with the Council's current lines where the owner set none; None when it needs no change."""
+    config, choices, models, top = _read(home / 'config.toml'), load_choices(home), _models(home), top_model(home)
+    base = without_council_lines(config)
+    base = (config or b'') if base is None else base
+    present = tomllib.loads(base.decode('utf-8'))
+    model = present['model'] if isinstance(present.get('model'), str) else top
+    council = (('model_post_turn_compact_threshold_percent', 80, 'compact after a reply once 80% full'),
+               ('model', top, "your account's first-listed model (models_cache.json)"),
+               ('model_reasoning_effort', _step('high', models, model), 'code at high effort'),
+               ('plan_mode_reasoning_effort', _step('xhigh', models, model), 'plan at the top effort, up to xhigh'),
+               ('review_model', choices.get('deep', {}).get('model'), '/review on your deep pick (council-models.toml)'))
+    lines = ''.join(f'{key} = {json.dumps(value)}  # The Council: {note}.\n'
+                    for key, value, note in council if value is not None and key not in present)
+    tuned = lines.encode('utf-8') + base  # top-level keys must come before any table
+    tomllib.loads(tuned.decode('utf-8'))
+    return tuned if tuned != (config or b'') else None
+
+
+def agent_ok(parsed: dict) -> bool:
+    """Whether an installed agent file holds the generated keys plus, at most, string model and effort keys."""
+    return (set(parsed) - ROLE_KEYS == {'name', 'description', 'developer_instructions'}
+            and all(isinstance(parsed.get(key, ''), str) for key in ROLE_KEYS))
+
+
+def write_config(home: Path, content: bytes | None, dry_run: bool, write) -> str:
+    """Applies the Council's config.toml lines with `write(path, bytes, mode)`; what happened, for the result."""
+    path = home / 'config.toml'
+    if content is None:
+        return 'unchanged'
+    if path.is_symlink():
+        return 'left alone (a symlink): add the Council lines yourself'
+    if content == b'':  # only the Council's lines were there: Codex reads a missing config.toml the same way
+        if not dry_run:
+            path.unlink()
+        return 'removed'
+    if not dry_run:
+        write(path, content, path.stat().st_mode & 0o777 if path.exists() else 0o600)
+    return 'updated'

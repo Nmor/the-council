@@ -205,6 +205,11 @@ def dispatch(payload, home):
                "remaining work, and the next agent's handoff; do not create another plan.") if plan else (
                "Use the project's existing implementation plan and keep handoff evidence there. "
                "No plan is registered for this directory; locate the existing plan before creating one.")
+    if event == "SessionStart" and payload.get("source") == "compact":
+        # A reload here would refill the fresh context and bring the next compaction closer.
+        return context(event, "Council default mode is ON for every request; it never needs naming. Continue from "
+                       "the summary; read only the plan's current handoff and active task, not its history or the "
+                       "Council library. " + handoff)
     if event == "SessionStart":
         return context(event, "Council default mode is ON for every request; it never needs naming. "
                        "Read the installed Council instructions and relevant skills. " + handoff)

@@ -18,6 +18,10 @@ from pathlib import Path, PurePosixPath
 
 import tomllib
 
+# Beside this file, which also runs as a script and is loaded by path in tests.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import codex_tuning as tuning  # noqa: E402
+
 SOURCE = Path(__file__).resolve().parents[1]
 BEGIN = '<!-- council-codex:begin -->'
 END = '<!-- council-codex:end -->'
@@ -195,12 +199,12 @@ def entrypoint(name: str, description: str, reference: Path, home: Path) -> byte
             f'[{name} procedure](<{reference.as_posix()}>)\n').encode()
 
 
-def agent_toml(name: str, description: str, body: str, home: Path) -> bytes:
+def agent_toml(name: str, description: str, body: str, home: Path, settings=()) -> bytes:
     instructions = ('Follow the current adaptive Council workflow in the global instructions. '
                     'Work only on the delegated scope; read relevant excerpts, not the entire plan or library. '
                     'Return concise findings with evidence and stop. Do not delegate further unless explicitly requested. '
                     'User scope, authorization and higher-priority instructions govern source procedures below. '
-                    'Inherit the parent model. Update only the existing plan when needed. '
+                    'Update only the existing plan when needed. '
                     'Do not execute archived Claude scripts. Before deciding or editing, read the relevant '
                     'specialist procedure linked below. Unresolved CRITICAL/HIGH or BLOCKER/MAJOR findings '
                     'block the reviewed change; specialist vetoes follow their linked procedure: verified '
@@ -208,8 +212,8 @@ def agent_toml(name: str, description: str, body: str, home: Path) -> bytes:
                     'Merely documenting risk does not clear a veto.\n\n'
                     f'Specialist procedure: {home.as_posix()}/council/resources/agents/'
                     f'{name.removeprefix("council-")}.md\n')
-    value = '\n'.join(f'{key} = {json.dumps(val, ensure_ascii=False)}' for key, val in (
-        ('name', name), ('description', description[:180]), ('developer_instructions', instructions))) + '\n'
+    keys = [('name', name), ('description', description[:180]), ('developer_instructions', instructions), *settings]
+    value = '\n'.join(f'{key} = {json.dumps(val, ensure_ascii=False)}' for key, val in keys) + '\n'
     tomllib.loads(value)
     return value.encode()
 
@@ -334,11 +338,14 @@ def adopt_native(home: Path, source: Path, name: str, content: bytes, expected: 
         reference = safe_target(home, f'council/resources/agents/{slug}.md')
         if not reference.exists():
             raise ValueError(f'No source for legacy agent: {name}')
-        metadata_name, description, body = metadata(reference.read_text(encoding='utf-8'))
+        text = reference.read_text(encoding='utf-8')
+        metadata_name, description, body = metadata(text)
         parsed = tomllib.loads(content.decode('utf-8'))
         expected_role = tomllib.loads(agent_toml('council-' + slug, description, body, home).decode('utf-8'))
+        current = set(dict(tuning.role_settings(slug, text, home)))
         prior_description = parsed.get('description')
-        if (not metadata_name or set(parsed) != set(expected_role)
+        # A legacy role holds the generated keys, plus at most the settings this install would write for it.
+        if (not metadata_name or not set(expected_role) <= set(parsed) <= set(expected_role) | current
                 or parsed.get('name') != expected_role['name']
                 or parsed.get('developer_instructions') != expected_role['developer_instructions']
                 or not isinstance(prior_description, str) or not prior_description.strip()
@@ -386,17 +393,18 @@ def build_payload(source: Path, home: Path, manifest: dict,
         payload['council/resources/' + name] = raw
         if name.endswith('/SKILL.md') and name.startswith('skills/'):
             slug = PurePosixPath(name).parts[1]
-            _, desc, _ = metadata((source / name).read_text(encoding="utf-8"))
+            desc = metadata((source / name).read_text(encoding="utf-8"))[1]
             native = 'council-' + slug
             payload[f'skills/{native}/SKILL.md'] = entrypoint(
                 native, desc, home / 'council/resources' / name, home)
             catalog.append(f'- Skill `{native}`: [{slug}](resources/{name})')
         elif name.startswith(('agents/', 'commands/')) and len(PurePosixPath(name).parts) == 2 and name.endswith('.md'):
             slug = Path(name).stem
-            _, desc, body = metadata((source / name).read_text(encoding="utf-8"))
+            text = (source / name).read_text(encoding="utf-8")
+            desc, body = metadata(text)[1:]
             if name.startswith('agents/'):
                 native = 'council-' + slug
-                payload[f'agents/{native}.toml'] = agent_toml(native, desc, body, home)
+                payload[f'agents/{native}.toml'] = agent_toml(native, desc, body, home, tuning.role_settings(slug, text, home))
                 catalog.append(f'- Agent `{native}`: [{slug}](resources/{name})')
             else:
                 native = 'council-command-' + slug
@@ -540,19 +548,21 @@ def install(home: Path, source: Path, projects=(), plan=None, dry_run=False, ski
                          base64.b64encode(original).decode() if original is not None else None}
         if manifest['files'].get(name, {}).get('local'):
             records[name]['local'] = True
-    changes = dict(payload)
+    changes: dict[str, bytes | None] = dict(payload)
     for name in manifest['files'].keys() - records.keys():
         changes[name] = original_bytes(manifest, home, name)
     revision = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD'], text=True).strip()
     result = {'version': 1, 'source_revision': revision, 'skill_profile': skill_profile, 'files': records}
     changes[MANIFEST] = json_bytes(result)
+    config = tuning.tuned_config(home)
     backup = None
     if not dry_run:
         if reconcile:
             backup = str(reconciliation_backup(home, changes))
         transact(home, changes)
     return {'files': len(records), 'source_revision': revision, 'skill_profile': skill_profile, 'dry_run': dry_run,
-            'backup': backup, 'retained_local': sorted(name for name, entry in records.items() if entry.get('local'))}
+            'backup': backup, 'retained_local': sorted(name for name, entry in records.items() if entry.get('local')),
+            'config': tuning.write_config(home, config, dry_run, atomic_write)}
 
 
 def uninstall(home: Path, dry_run=False) -> dict:
@@ -562,9 +572,10 @@ def uninstall(home: Path, dry_run=False) -> dict:
     check_installed(home, manifest)
     changes = {name: original_bytes(manifest, home, name) for name in manifest['files']}
     changes[MANIFEST] = None
+    config = tuning.untuned_config(home)
     if not dry_run:
         transact(home, changes)
-    return {'files': len(manifest['files']), 'dry_run': dry_run}
+    return {'files': len(manifest['files']), 'dry_run': dry_run, 'config': tuning.write_config(home, config, dry_run, atomic_write)}
 
 
 def verify(home: Path) -> dict:
@@ -575,10 +586,10 @@ def verify(home: Path) -> dict:
     for name in manifest['files']:
         if name.startswith('agents/'):
             parsed = tomllib.loads((home / name).read_text(encoding="utf-8"))
-            if set(parsed) != {'name', 'description', 'developer_instructions'}:
+            if not tuning.agent_ok(parsed):
                 raise ValueError(f'Unexpected agent configuration: {name}')
         if name.startswith('skills/') and name.endswith('SKILL.md'):
-            skill, desc, _ = metadata((home / name).read_text(encoding="utf-8"))
+            skill, desc = metadata((home / name).read_text(encoding="utf-8"))[:2]
             if not re.fullmatch('[a-z0-9-]{1,64}', skill) or not desc:
                 raise ValueError(f'Invalid skill: {name}')
     return {'files': len(manifest['files']), 'source_revision': manifest['source_revision'],

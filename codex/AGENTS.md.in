@@ -45,8 +45,15 @@ started, confirm none remains, and list others' leftovers for the owner. Details
 Work in the main session by default. Use at most one native `council-*` helper at a
 time for a concrete independent investigation or review that justifies another model
 request. Do not recursively delegate or start a large workflow by default. Supply the objective, relevant
-paths, permitted edits, relevant plan excerpts, required evidence and an output bound. Inherit the parent model.
+paths, permitted edits, relevant plan excerpts, required evidence and an output bound. Each `council-*` role
+carries the reasoning effort for its weight and, where the owner picked one, their model for it; pick the role that
+fits the work rather than overriding it.
 When delegation is unavailable, perform the review locally and say so accurately.
+
+Every turn re-reads the whole thread, so long threads are the largest drain on the account. One task per thread:
+at a task boundary, checkpoint the plan's handoff and commits, then ask the owner in one line to start a new thread
+and give the line to paste into it. Before an idle stretch, suggest `/compact`; Codex also compacts after a reply
+once the context is large.
 Deliver complete task outcomes, including consumers, wiring, UI, docs and failure paths.
 Finish scoped batch implementation, committing each completed task promptly.
 Review and verification are the final phase after coding, not between task commits.

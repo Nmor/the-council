@@ -72,8 +72,12 @@
     "reason": "Growth requires review."
   },
   "bootstrap/codex.py": {
-    "bytes": 32768,
-    "reason": "Standalone transactional installer adds explicit backed-up reconciliation; no eager context. Growth requires review."
+    "bytes": 33792,
+    "reason": "Standalone transactional installer adds explicit backed-up reconciliation and wires the role weights and config tuning kept in codex_tuning.py; no eager context. Growth requires review."
+  },
+  "bootstrap/codex_tuning.py": {
+    "bytes": 10240,
+    "reason": "The Codex installer's automatic model, effort and compaction tuning from the account's own model list, kept out of codex.py; no eager context. Growth requires review."
   },
   "bootstrap/context.py": {
     "bytes": 24576,

@@ -65,6 +65,14 @@ class HookTests(unittest.TestCase):
         self.assertIn("Council default mode is ON for every request", context_text)
         self.assertEqual(self.plan.read_text(encoding="utf-8"), "Existing requirements\n")
 
+    def test_after_compaction_the_session_resumes_lean(self):
+        response = hooks.dispatch({**self.event("SessionStart"), "source": "compact"}, self.home)
+        context_text = response["hookSpecificOutput"]["additionalContext"]
+        self.assertIn(str(self.plan), context_text)
+        self.assertIn("Council default mode is ON for every request", context_text)
+        self.assertIn("read only the plan's current handoff", context_text)
+        self.assertNotIn("Read the installed Council instructions", context_text)
+
     def test_exact_workspace_mapping_does_not_claim_unregistered_children(self):
         self.register([{"root": str(self.home), "plan": str(self.plan), "scope": "exact"},
                        {"root": str(self.root), "plan": str(self.plan)}])

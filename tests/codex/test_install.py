@@ -49,7 +49,8 @@ class InstallTests(unittest.TestCase):
         installer.verify(self.home)
         self.assertTrue((self.home / "council/go-discard-mutations.js").is_file())
         installed = snapshot(self.home)
-        self.assertEqual(installed['config.toml'], self.before['config.toml'])
+        # Only the plan-neutral compaction line; no model is named without the owner's council-models.toml.
+        self.assertEqual(installed['config.toml'], installer.tuning.COMPACT_LINE.encode() + self.before['config.toml'])
         self.assertEqual(installed['skills/my-skill/SKILL.md'], b'Personal resource')
         self.assertTrue(installed['AGENTS.md'].startswith(self.before['AGENTS.md']))
         self.install()
@@ -161,7 +162,7 @@ class InstallTests(unittest.TestCase):
         self.install(skill_profile='full')
         for file in (self.home / 'agents').glob('council-*.toml'):
             agent = tomllib.loads(file.read_text(encoding="utf-8"))
-            self.assertEqual(set(agent), {'name', 'description', 'developer_instructions'})
+            self.assertEqual(set(agent) - {'model_reasoning_effort'}, {'name', 'description', 'developer_instructions'})
             self.assertTrue(agent['description'])
         source_skills = list((ROOT / 'skills').glob('*/SKILL.md'))
         for file in source_skills:
