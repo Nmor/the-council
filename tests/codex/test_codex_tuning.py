@@ -15,6 +15,13 @@ def agent(model):
 
 
 class WeightTests(unittest.TestCase):
+    def test_security_roles_override_shared_model_labels(self):
+        for role in ('security-reviewer', 'compliance-reviewer', 'payments-reviewer',
+                     'health-reviewer', 'education-reviewer', 'risk-reviewer'):
+            for model in ('haiku', 'sonnet', 'opus', 'fable', 'inherit', None):
+                with self.subTest(role=role, model=model):
+                    self.assertEqual(tuning.weight_for(role, agent(model)), 'security')
+
     def test_declared_weights_and_kinds(self):
         self.assertEqual(tuning.weight_for('doc-updater', agent('haiku')), 'light')
         self.assertEqual(tuning.weight_for('build-error-resolver', agent('sonnet')), 'everyday')
@@ -31,6 +38,8 @@ class WeightTests(unittest.TestCase):
             home = Path(temp)
             self.assertEqual(tuning.role_settings('code-reviewer', agent('opus'), home), [('model_reasoning_effort', 'high')])
             self.assertEqual(tuning.role_settings('planner', agent('opus'), home), [('model_reasoning_effort', 'high')])
+            self.assertEqual(tuning.role_settings('security-reviewer', agent('opus'), home),
+                             [('model_reasoning_effort', 'high')])
             self.assertEqual(tuning.role_settings('council-bezos', agent('inherit'), home), [])
             self.assertIsNone(tuning.top_model(home))
 
@@ -50,6 +59,77 @@ class ChoiceTests(unittest.TestCase):
     def choose(self, text):
         (self.home / tuning.CHOICES).write_text(text)
         return tuning.load_choices(self.home)
+
+    def test_security_defaults_to_xhigh_without_changing_other_reviews(self):
+        for role in ('security-reviewer', 'compliance-reviewer', 'payments-reviewer',
+                     'health-reviewer', 'education-reviewer', 'risk-reviewer'):
+            with self.subTest(role=role):
+                self.assertEqual(tuning.role_settings(role, agent('opus'), self.home),
+                                 [('model_reasoning_effort', 'xhigh')])
+        self.assertEqual(tuning.role_settings('code-reviewer', agent('opus'), self.home),
+                         [('model_reasoning_effort', 'high')])
+        self.assertEqual(tuning.role_settings('planner', agent('opus'), self.home),
+                         [('model_reasoning_effort', 'xhigh')])
+
+    def test_security_steps_down_to_supported_effort(self):
+        (self.home / 'config.toml').write_text('model = "small-one"\n')
+        self.assertEqual(tuning.role_settings('security-reviewer', agent('opus'), self.home),
+                         [('model_reasoning_effort', 'medium')])
+        cache = self.home / 'models_cache.json'
+        models = json.loads(cache.read_text())
+        models['models'][1]['supported_reasoning_levels'] = [{'effort': 'high'}]
+        cache.write_text(json.dumps(models))
+        (self.home / 'config.toml').write_text('model = "big-one"\n')
+        self.assertEqual(tuning.role_settings('risk-reviewer', agent('opus'), self.home),
+                         [('model_reasoning_effort', 'high')])
+
+    def test_security_choices_are_independent_of_deep_and_strategic(self):
+        self.choose('[deep]\nmodel = "small-one"\neffort = "medium"\n'
+                    '[security]\nmodel = "big-one"\neffort = "xhigh"\n')
+        self.assertEqual(tuning.role_settings('payments-reviewer', agent('sonnet'), self.home),
+                         [('model', 'big-one'), ('model_reasoning_effort', 'xhigh')])
+        self.assertEqual(tuning.role_settings('code-reviewer', agent('opus'), self.home),
+                         [('model', 'small-one'), ('model_reasoning_effort', 'medium')])
+        self.assertEqual(tuning.role_settings('planner', agent('opus'), self.home),
+                         [('model_reasoning_effort', 'xhigh')])
+        self.assertEqual(tomllib.loads(tuning.tuned_config(self.home).decode())['review_model'], 'small-one')
+
+    def test_security_choice_can_use_an_explicit_supported_effort(self):
+        self.choose('[security]\nmodel = "small-one"\neffort = "medium"\n')
+        self.assertEqual(tuning.role_settings('health-reviewer', agent('opus'), self.home),
+                         [('model', 'small-one'), ('model_reasoning_effort', 'medium')])
+
+    def test_security_choice_rejects_an_unsupported_explicit_effort(self):
+        with self.assertRaisesRegex(ValueError, 'offers no'):
+            self.choose('[security]\nmodel = "small-one"\neffort = "xhigh"\n')
+
+    def test_security_model_only_choice_uses_its_default_target(self):
+        self.choose('[security]\nmodel = "big-one"\n')
+        self.assertEqual(tuning.role_settings('education-reviewer', agent('opus'), self.home),
+                         [('model', 'big-one'), ('model_reasoning_effort', 'xhigh')])
+
+    def test_installed_security_roles_refresh_and_preserve_owner_config(self):
+        original = b'model = "big-one"\nmodel_reasoning_effort = "medium"\n'
+        (self.home / 'config.toml').write_bytes(original)
+        installed_result = installer.install(self.home, ROOT)
+        self.assertFalse(installed_result['dry_run'])
+        for role in ('security-reviewer', 'compliance-reviewer', 'payments-reviewer',
+                     'health-reviewer', 'education-reviewer', 'risk-reviewer'):
+            with self.subTest(role=role):
+                installed = tomllib.loads((self.home / f'agents/council-{role}.toml').read_text())
+                self.assertEqual(installed['model_reasoning_effort'], 'xhigh')
+                self.assertNotIn('model', installed)
+        general = tomllib.loads((self.home / 'agents/council-code-reviewer.toml').read_text())
+        self.assertEqual(general['model_reasoning_effort'], 'high')
+        self.assertEqual(installer.verify(self.home)['integrity'], 'passed')
+        self.choose('[security]\nmodel = "small-one"\neffort = "medium"\n')
+        refreshed_result = installer.install(self.home, ROOT)
+        self.assertEqual(refreshed_result['files'], installed_result['files'])
+        refreshed = tomllib.loads((self.home / 'agents/council-security-reviewer.toml').read_text())
+        self.assertEqual((refreshed['model'], refreshed['model_reasoning_effort']), ('small-one', 'medium'))
+        self.assertEqual(installer.verify(self.home)['integrity'], 'passed')
+        self.assertFalse(installer.uninstall(self.home)['dry_run'])
+        self.assertEqual((self.home / 'config.toml').read_bytes(), original)
 
     def test_roles_run_on_the_first_listed_model_with_their_weight_effort(self):
         self.assertEqual(tuning.top_model(self.home), 'big-one')  # hidden models never count

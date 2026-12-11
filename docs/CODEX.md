@@ -24,8 +24,9 @@ none, adds to `config.toml` the first-listed `model`, `model_reasoning_effort = 
 coding, `plan_mode_reasoning_effort` at the top level up to `xhigh`, and compaction after a reply
 once the context is 80% full. Each install refreshes them; uninstall removes them while they are
 unchanged. Specialist roles inherit that model, and each carries the effort for its weight: `low`
-for lookups and docs, `medium` for builds, `high` for reviews, `xhigh` for the architect, planner
-and strategy reviewer, each stepped down to the highest level the model offers.
+for lookups and docs, `medium` for builds, `high` for general reviews, and `xhigh` for security,
+compliance, payments, healthcare, education and risk reviews, plus architecture, planning and
+strategy. Effort steps down to a supported level; without a model list it is capped at `high`.
 
 To use other models from your list, `council-models.toml` in your Codex home picks them per weight
 (its `deep` pick also becomes `review_model`); the installer checks each against your model list:
@@ -33,8 +34,14 @@ To use other models from your list, `council-models.toml` in your Codex home pic
 ```toml
 [light]
 model = "<a fast, low-cost model from your list>"
+
+[security]
+model = "<a security-review model from your list>"
+effort = "xhigh" # Choose a model that supports this level.
 ```
 
+The `security` weight is independent of `deep` (general review) and `strategic` (planning).
+Omit its section to inherit the session model with the supported effort above.
 Reinstall after editing it. An existing `AGENTS.override.md` must be reconciled first
 because it would shadow the installed `AGENTS.md` block.
 

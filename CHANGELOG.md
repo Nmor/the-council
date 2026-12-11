@@ -2,11 +2,15 @@
 
 All notable changes to **The Council** are documented in this file.
 
-## 2026-12-12 — Haiku effort floor
+## 2026-12-12 — Model effort routing
 
 - Searches and documentation use Haiku at medium effort or higher. Agent defaults,
   model settings and fallback instructions agree; the spawn hook refuses explicit
   low-effort Haiku requests, including requests using full model IDs.
+
+- Codex security and regulated reviewers use a separate `security` weight targeting
+  `xhigh`, matching Claude's role group. Models and effort can be configured separately
+  from general reviews; unsupported defaults step down to the model's supported level.
 
 ## 2026-11-23 — Complete outcomes and batch verification
 

@@ -3,8 +3,8 @@
 - The model: Codex caches the account's own model list (models_cache.json), ranked by OpenAI with its go-to model
   first. Where the owner set no `model`, the Council sets the first-listed one, so sessions and every role (which
   inherit it) run on the account's best model; each install refreshes it. Plans differ, so no name is shipped.
-- The effort: each role works at a weight, light, everyday, deep (every reviewer) or strategic (the architect, the
-  planner and the strategy reviewer: done once, done well), and the weight sets its reasoning effort, stepped down
+- The effort: roles use light, everyday, deep (general review), security (security and regulated review) or
+  strategic (architecture, planning and strategy) weights. Each sets reasoning effort, stepped down
   to the highest level the model offers. The shared agent files state a role's weight in Claude Code's `model:`
   field, so WEIGHT_BY_DECLARED is the one place Codex reads those names; a role stating none takes it from its kind.
 - council-models.toml, optional, picks other models from the account's list per weight; its deep pick also becomes
@@ -21,9 +21,11 @@ import tomllib
 from pathlib import Path
 
 WEIGHT_BY_DECLARED = {'haiku': 'light', 'sonnet': 'everyday', 'opus': 'deep', 'fable': 'strategic'}
-EFFORTS = {'light': 'low', 'everyday': 'medium', 'deep': 'high', 'strategic': 'xhigh'}
+EFFORTS = {'light': 'low', 'everyday': 'medium', 'deep': 'high', 'security': 'xhigh', 'strategic': 'xhigh'}
 LEVELS = ('low', 'medium', 'high', 'xhigh')
 STRATEGIC_ROLES = {'architect', 'planner', 'strategy-reviewer'}
+SECURITY_ROLES = {'security-reviewer', 'compliance-reviewer', 'payments-reviewer',
+                  'health-reviewer', 'education-reviewer', 'risk-reviewer'}
 ROLE_KEYS = {'model', 'model_reasoning_effort'}
 CHOICES = 'council-models.toml'
 COMPACT_LINE = 'model_post_turn_compact_threshold_percent = 80  # The Council: compact after a reply once 80% full.\n'
@@ -65,6 +67,8 @@ def top_model(home: Path) -> str | None:
 
 def weight_for(slug: str, text: str) -> str | None:
     """A role's weight; None for a role that keeps the parent's effort."""
+    if slug in SECURITY_ROLES:
+        return 'security'
     if slug in STRATEGIC_ROLES:
         return 'strategic'
     front = re.match(r'^---\r?\n(.*?)\r?\n---\r?\n', text, re.S)
