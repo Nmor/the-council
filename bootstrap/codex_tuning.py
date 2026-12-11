@@ -99,9 +99,11 @@ def load_choices(home: Path) -> dict[str, dict[str, str]]:
 
 
 def session_model(home: Path) -> str | None:
-    """The model a role inherits: the owner's own `model`, else the account's first-listed one."""
+    """The post-install inherited model, excluding unchanged Council-owned settings."""
     config = _read(home / 'config.toml')
-    pinned = tomllib.loads(config.decode('utf-8')).get('model') if config else None
+    owner_config = without_council_lines(config)
+    owner_config = config if owner_config is None else owner_config
+    pinned = tomllib.loads(owner_config.decode('utf-8')).get('model') if owner_config else None
     return pinned if isinstance(pinned, str) else top_model(home)
 
 

@@ -148,6 +148,21 @@ class ChoiceTests(unittest.TestCase):
             'model = "retired-one"  # The Council: your account\'s first-listed model (models_cache.json).\n')
         self.assertEqual(tomllib.loads(tuning.tuned_config(self.home).decode())['model'], 'big-one')
 
+    def test_install_refresh_uses_the_new_model_for_every_role_effort(self):
+        (self.home / 'config.toml').write_bytes(tuning.tuned_config(self.home))
+        cache = self.home / 'models_cache.json'
+        models = json.loads(cache.read_text())
+        models['models'][0]['priority'] = -1
+        cache.write_text(json.dumps(models))
+        result = installer.install(self.home, ROOT)
+        self.assertFalse(result['dry_run'])
+        self.assertEqual(tomllib.loads((self.home / 'config.toml').read_text())['model'], 'small-one')
+        for role in ('code-reviewer', 'security-reviewer', 'planner'):
+            with self.subTest(role=role):
+                config = tomllib.loads((self.home / f'agents/council-{role}.toml').read_text())
+                self.assertEqual(config['model_reasoning_effort'], 'medium')
+        self.assertEqual(installer.verify(self.home)['integrity'], 'passed')
+
     def test_picks_reach_the_role(self):
         self.choose('[light]\nmodel = "small-one"\n[strategic]\nmodel = "big-one"\neffort = "high"\n')
         self.assertEqual(tuning.role_settings('doc-updater', agent('haiku'), self.home),
