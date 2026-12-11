@@ -192,7 +192,7 @@ describe("Haiku never runs at low effort", () => {
 
   test("an exhausted lookup model's replacement includes the effort floor", () => {
     const record = join(tmpdir(), "haiku-effort-exhaustion.json");
-    writeFileSync(record, JSON.stringify({ haiku: Date.now() }));
+    writeFileSync(record, JSON.stringify({ haiku: { at: Date.now() } }));
     const r = spawn(
       { subagent_type: "Explore", model: "haiku", effort: "medium" },
       { ...MAX, CLAUDE_MODEL_EXHAUSTED_FILE: record },
