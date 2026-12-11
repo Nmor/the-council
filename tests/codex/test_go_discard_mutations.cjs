@@ -9,6 +9,8 @@ const script =
   process.env.COUNCIL_GO_GUARD ||
   path.resolve(__dirname, "../../scripts/hooks/go-discard-mutations.js");
 const guard = require(script);
+const pending = (state) =>
+  fs.readdirSync(state).filter((name) => !name.startsWith("cache-"));
 const python =
   process.env.COUNCIL_TEST_PYTHON ||
   (process.platform === "win32" ? "python" : "python3");
@@ -122,7 +124,7 @@ for (const [client, tool, args] of [
     assert.equal(result.decision, "block");
     assert.match(result.reason, /sample_test.go:2/);
     assert.match(result.reason, /already occurred/);
-    assert.equal(fs.readdirSync(f.state).length, 0);
+    assert.equal(pending(f.state).length, 0);
   });
   test(`${client} ${tool}: read-only and correctly handled return values remain silent`, (t) => {
     const f = fixture(t);
@@ -168,7 +170,7 @@ test("running command preserves baseline until completion; lack of baseline expl
       .additionalContext,
     /still running/,
   );
-  assert.equal(fs.readdirSync(f.state).length, 2);
+  assert.equal(pending(f.state).length, 2);
   fs.writeFileSync(
     path.join(f.root, "new.go"),
     "package p\nfunc f() { _, err := call() }",
@@ -239,7 +241,7 @@ test("exec workdir overrides session cwd and asynchronous write_stdin sees later
     f.hook(poll, "PostToolUse", { exit_code: 0 }).reason,
     /workdir.*later.go:2/,
   );
-  assert.equal(fs.readdirSync(f.state).length, 0);
+  assert.equal(pending(f.state).length, 0);
 });
 test("missing IDs, corrupt baseline and scan size limit report no-check feedback", (t) => {
   const f = fixture(t);
@@ -251,7 +253,7 @@ test("missing IDs, corrupt baseline and scan size limit report no-check feedback
     /no mutation check is claimed/,
   );
   f.hook(e, "PreToolUse");
-  const state = path.join(f.state, fs.readdirSync(f.state)[0]);
+  const state = path.join(f.state, pending(f.state)[0]);
   fs.writeFileSync(state, "broken json");
   assert.match(
     f.hook(e, "PostToolUse", {}).systemMessage,
@@ -281,4 +283,70 @@ test("string-wrapped native running result keeps correlation and scans visible w
   const poll = f.event("write_stdin", { session_id: 33 });
   f.hook(poll, "PreToolUse");
   assert.deepEqual(f.hook(poll, "PostToolUse", { exit_code: 0 }), {});
+});
+
+test("repositories above 20 MiB still detect a discard beyond the old aggregate limit", (t) => {
+  const f = fixture(t);
+  const body = "package p\n/*" + "x".repeat(11 * 1024 * 1024) + "*/\n";
+  fs.writeFileSync(path.join(f.root, "a.go"), body);
+  const last = path.join(f.root, "z.go");
+  fs.writeFileSync(last, body);
+  const e = f.event("Bash", { command: "write" });
+  assert.deepEqual(f.hook(e, "PreToolUse"), {});
+  fs.appendFileSync(last, "func changed(){ value, _ := call() }\n");
+  const result = f.hook(e, "PostToolUse", { exit_code: 0 });
+  assert.equal(result.decision, "block");
+  assert.match(result.reason, /z.go:3/);
+  assert.equal(pending(f.state).length, 0);
+});
+
+test("unchanged files reuse findings; same-size edits with a restored mtime invalidate them", (t) => {
+  const f = fixture(t);
+  const file = path.join(f.root, "tracked.go");
+  fs.writeFileSync(file, "package p\nfunc f(){ x = call() }\n");
+  const date = new Date("2020-01-01T00:00:00.000Z");
+  fs.utimesSync(file, date, date);
+  const before = fs.statSync(file, { bigint: true });
+  const e = f.event("Bash", { command: "write" });
+  assert.deepEqual(f.hook(e, "PreToolUse"), {});
+  const original = fs.readFileSync;
+  const mock = t.mock.method(fs, "readFileSync", function (target, ...args) {
+    assert.notEqual(String(target), file, "unchanged Go source was re-read");
+    return original.call(this, target, ...args);
+  });
+  assert.deepEqual(
+    guard.dispatch(
+      { ...e, hook_event_name: "PostToolUse", tool_response: { exit_code: 0 } },
+      f.state,
+    ),
+    {},
+  );
+  mock.mock.restore();
+  const edit = f.event("Bash", { command: "write" });
+  assert.deepEqual(f.hook(edit, "PreToolUse"), {});
+  fs.writeFileSync(file, "package p\nfunc f(){ _ = call() }\n");
+  fs.utimesSync(file, date, date);
+  const after = fs.statSync(file, { bigint: true });
+  assert.equal(before.size, after.size);
+  assert.equal(before.mtimeNs, after.mtimeNs);
+  assert.notEqual(before.ctimeNs, after.ctimeNs);
+  assert.equal(f.hook(edit, "PostToolUse", { exit_code: 0 }).decision, "block");
+});
+
+test("corrupt cached findings never produce a clean mutation claim", (t) => {
+  const f = fixture(t);
+  fs.writeFileSync(path.join(f.root, "sample.go"), "package p\n");
+  const e = f.event("Bash", { command: "read" });
+  assert.deepEqual(f.hook(e, "PreToolUse"), {});
+  const file = path.join(
+    f.state,
+    fs.readdirSync(f.state).find((name) => name.startsWith("cache-")),
+  );
+  const cache = JSON.parse(fs.readFileSync(file, "utf8"));
+  Object.values(cache.files)[0].findings = null;
+  fs.writeFileSync(file, JSON.stringify(cache));
+  assert.match(
+    f.hook(e, "PostToolUse", { exit_code: 0 }).systemMessage,
+    /invalid Go scan cache findings/,
+  );
 });

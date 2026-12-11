@@ -36,11 +36,11 @@ Operator override: `export CLAUDE_NO_DISCARDS_HOOK=off`.
 
 ## Layer 2 — Existing PostToolUse hooks (already wired)
 
-| Hook                       | What it does                                         |
-| -------------------------- | ---------------------------------------------------- |
-| post-edit-format.js        | Auto-format JS/TS with Prettier                      |
-| post-edit-typecheck.js     | Opt-in (`CLAUDE_EDIT_TYPECHECK=on`): `tsc --noEmit` on touched .ts / .tsx |
-| post-edit-console-warn.js  | Warn on console.log (non-blocking; predates Layer 1) |
+| Hook                      | What it does                                                              |
+| ------------------------- | ------------------------------------------------------------------------- |
+| post-edit-format.js       | Auto-format JS/TS with Prettier                                           |
+| post-edit-typecheck.js    | Opt-in (`CLAUDE_EDIT_TYPECHECK=on`): `tsc --noEmit` on touched .ts / .tsx |
+| post-edit-console-warn.js | Warn on console.log (non-blocking; predates Layer 1)                      |
 
 Layer 1 supersedes the warn-only console hook for blocking semantics, but the
 warn hook still surfaces line numbers — both run.
@@ -158,3 +158,12 @@ This supplements the existing Claude multi-language edit rules and repository
 lint; it does not claim type-aware or complete rule parity. Post-tool feedback
 cannot undo writes. Reinstall/update the respective client configuration and
 review changed hooks before claiming live enforcement.
+
+The guard lists every tracked and untracked Go file in the selected repository.
+The 20 MiB limit applies to each file, not the repository total. A private cache
+reuses lexical findings only while the scanner digest and the file's device,
+inode, size, modification time and change time match. Changed and new files are
+parsed again; no generated-file exclusion is implied. Cache corruption, an
+oversized file or cache, and changes during a read produce explicit no-check
+feedback. The cache is bounded to 16 MiB per repository and expires with other
+hook state after one day. It supplements required type-aware repository lint.

@@ -11,6 +11,49 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { execFileSync } = require("node:child_process");
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_CACHE_BYTES = 16 * 1024 * 1024;
+const scannerDigest = crypto
+  .createHash("sha256")
+  .update(fs.readFileSync(__filename))
+  .digest("hex");
+
+function fingerprint(stat) {
+  // ctime catches same-size edits even when a writer restores the old mtime.
+  return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(":");
+}
+
+function cachedFiles(file, root) {
+  let source;
+  try {
+    if (fs.statSync(file).size > MAX_CACHE_BYTES)
+      throw new Error("Go scan cache exceeds 16 MiB; run local lint manually");
+    source = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw error;
+  }
+  const value = JSON.parse(source);
+  if (value.scanner !== scannerDigest) return {};
+  if (
+    value.root !== root ||
+    !value.files ||
+    typeof value.files !== "object" ||
+    Array.isArray(value.files)
+  )
+    throw new Error("invalid Go scan cache");
+  return value.files;
+}
+
+function saveCache(file, root, files) {
+  const body = JSON.stringify({ scanner: scannerDigest, root, files });
+  if (Buffer.byteLength(body) > MAX_CACHE_BYTES)
+    throw new Error("Go scan cache exceeds 16 MiB; run local lint manually");
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const temporary = file + "." + process.pid + ".tmp";
+  fs.writeFileSync(temporary, body, { mode: 0o600 });
+  fs.renameSync(temporary, file);
+}
 
 function codeOnly(source) {
   return source.replace(
@@ -48,7 +91,7 @@ function findings(source) {
   return result;
 }
 
-function scan(cwd, seen = new Set()) {
+function scan(cwd, seen, stateDir) {
   let root;
   try {
     root = execFileSync("git", ["-C", cwd, "rev-parse", "--show-toplevel"], {
@@ -67,6 +110,10 @@ function scan(cwd, seen = new Set()) {
   root = fs.realpathSync(root);
   if (seen.has(root)) return {};
   seen.add(root);
+  const key = crypto.createHash("sha256").update(root).digest("hex");
+  const cacheFile = path.join(stateDir, "cache-" + key + ".json");
+  const cached = cachedFiles(cacheFile, root);
+  const next = {};
   const listed = execFileSync(
     "git",
     [
@@ -83,12 +130,11 @@ function scan(cwd, seen = new Set()) {
     { encoding: "utf8", timeout: 5000, maxBuffer: 4 * 1024 * 1024 },
   );
   const result = {};
-  let bytes = 0;
   for (const name of new Set(listed.split("\0").filter(Boolean))) {
     const target = path.join(root, name);
     let stat;
     try {
-      stat = fs.lstatSync(target);
+      stat = fs.lstatSync(target, { bigint: true });
     } catch (error) {
       if (error.code === "ENOENT") continue;
       throw error;
@@ -96,17 +142,41 @@ function scan(cwd, seen = new Set()) {
     if (!stat.isFile() || stat.isSymbolicLink()) continue;
     const real = fs.realpathSync(target);
     if (!real.startsWith(root + path.sep)) continue;
-    bytes += stat.size;
-    if (bytes > 20 * 1024 * 1024)
-      throw new Error("Go scan exceeds 20 MiB; run local lint manually");
-    result[real] = findings(fs.readFileSync(real, "utf8"));
+    // Bound each parse, not the size of a repository. Never skip generated or
+    // unchanged tracked files: metadata selects cached findings, not exclusions.
+    if (stat.size > BigInt(MAX_FILE_BYTES))
+      throw new Error("Go file exceeds 20 MiB; run local lint manually");
+    const stamp = fingerprint(stat);
+    const entry = cached[real];
+    let values;
+    if (entry && entry.fingerprint === stamp) {
+      if (
+        !Array.isArray(entry.findings) ||
+        !entry.findings.every(
+          (item) =>
+            item &&
+            Number.isInteger(item.line) &&
+            item.line > 0 &&
+            typeof item.signature === "string",
+        )
+      )
+        throw new Error("invalid Go scan cache findings");
+      values = entry.findings;
+    } else {
+      values = findings(fs.readFileSync(real, "utf8"));
+      if (fingerprint(fs.lstatSync(real, { bigint: true })) !== stamp)
+        throw new Error("Go file changed during scan; run local lint manually");
+    }
+    result[real] = values;
+    next[real] = { fingerprint: stamp, findings: values };
   }
+  saveCache(cacheFile, root, next);
   return result;
 }
 
-function scanScopes(scopes) {
+function scanScopes(scopes, stateDir) {
   const seen = new Set();
-  return Object.assign({}, ...scopes.map((cwd) => scan(cwd, seen)));
+  return Object.assign({}, ...scopes.map((cwd) => scan(cwd, seen, stateDir)));
 }
 
 function introduced(before, after) {
@@ -211,10 +281,10 @@ function dispatch(input, stateDir) {
         scopes.add(directory);
       }
     }
-    const snapshot = scanScopes([...scopes]);
+    const snapshot = scanScopes([...scopes], stateDir);
     fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
     for (const name of fs.readdirSync(stateDir)) {
-      if (!/^(?:process-)?[a-f0-9]{64}\.json$/.test(name)) continue;
+      if (!/^(?:process-|cache-)?[a-f0-9]{64}\.json$/.test(name)) continue;
       const stale = path.join(stateDir, name);
       try {
         if (Date.now() - fs.statSync(stale).mtimeMs > 86400000)
@@ -255,7 +325,7 @@ function dispatch(input, stateDir) {
     );
   const saved = JSON.parse(fs.readFileSync(file, "utf8"));
   const before = saved.snapshot;
-  const after = scanScopes(saved.scopes);
+  const after = scanScopes(saved.scopes, stateDir);
   const issues = introduced(before, after);
   if (running) {
     // Inspect writes visible now, retain updated baseline for terminal or poll output.
