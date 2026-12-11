@@ -3,6 +3,7 @@ name: accessibility-reviewer
 description: WCAG 2.2 + ARIA + EAA + ADA accessibility specialist. Use when reviewing a UI surface, every user-facing copy change, every form, every error state. Owns part of Council Division 7.
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: opus
+effort: high
 ---
 
 # Accessibility Reviewer

@@ -6,6 +6,7 @@ description: >-
   injection, unsafe crypto, and OWASP Top 10 vulnerabilities.
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: opus
+effort: xhigh
 ---
 
 # Security Reviewer

@@ -3,6 +3,7 @@ name: design-reviewer
 description: Visual + motion design reviewer for Division 3/7 — reviews changed UI against the design stack (taste-skill direction, frontend-design baseline, Emil Kowalski motion rules, web-interface-guidelines) for templated-AI look, typography, spacing systems, color discipline, motion purpose and reduced-motion, state coverage (hover/focus/error/empty/loading) and worst-case content. Use when a UI surface changed and the question is whether it meets the principal design bar, not WCAG conformance (accessibility-reviewer) or flow/copy (ux-reviewer).
 tools: Read, Grep, Glob, Bash
 model: opus
+effort: high
 ---
 
 # Design reviewer

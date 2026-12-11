@@ -35,7 +35,7 @@ must never use regardless of availability.
 
 | Role class | Council members (examples) | Ladder (best → floor) | exclude |
 | --- | --- | --- | --- |
-| `strategic-deep-reasoning` | `architect`, `planner` on Strategic / novel / high-blast-radius work; long-horizon migrations; hardest **non-security** debugging | `fable → opus → sonnet` | — |
+| `strategic-deep-reasoning` | every `architect`, `planner` and `strategy-reviewer` spawn; long-horizon migrations; hardest **non-security** debugging | `fable → opus → sonnet` | — |
 | `security-and-regulated-review` | `security-reviewer`, `compliance-reviewer`, `payments/health/education-reviewer`, `risk-reviewer` on destructive ops | `opus → sonnet` | `fable` (classifiers refuse security; Anthropic routes defensive-security to Mythos, not Fable). `mythos` MAY top this ladder where present. |
 | `deep-review-general` | `code-reviewer`, `database-reviewer`, `ai-ethics-reviewer`, deep non-security review | `opus → sonnet` | — |
 | `standard-review` | language reviewers (`go/python/java/mobile`), `ux-reviewer`, `accessibility-reviewer`, quality | `opus → sonnet` | — |
@@ -44,8 +44,9 @@ must never use regardless of availability.
 | `doc-codemap` | `doc-updater`, codemap generation | `haiku → sonnet` | — |
 
 The ladders deliberately reserve **Fable for `strategic-deep-reasoning` only** —
-the ~5% of work (novel architecture, long-horizon autonomous runs, first-shot
-builds, hardest debugging) where first-shot correctness offsets the 2× premium.
+plans, designs and strategy (done once; every later step builds on them, however
+briefed), long-horizon runs and the hardest debugging: a small share of
+spawns, where first-shot correctness pays the 2× premium.
 Everywhere else the ceiling is Opus (quality-critical review) or Sonnet
 (mechanical), so enabling Fable never silently inflates routine cost.
 

@@ -208,16 +208,22 @@ Per [`model-tier-selection.md`](../rules/common/model-tier-selection.md),
 the Council does not hardcode a model per agent — it resolves each
 agent's ROLE to a ladder of models (best-for-the-job → broadly-
 available floor) and spawns the highest-ranked model AVAILABLE in
-this install (declared in `~/.claude/.local/model-availability`;
-default `{opus, sonnet, haiku}` when the file is absent).
+this install: detected from the models the plan adds, as Claude Code caches
+them for `/model`, unless `~/.claude/.local/model-availability` pins a set;
+default `{opus, sonnet, haiku}` when neither says more.
 
 | Role class | Ladder (best → floor) | Notes |
 | ---------- | --------------------- | ----- |
-| Strategic / long-horizon / hardest non-security work | `fable → opus → sonnet` | Fable only here — where first-shot correctness offsets its ~2× cost |
+| Planning, design, strategy, long-horizon and hardest non-security work | `fable → opus → sonnet` | Every `architect`, `planner` and `strategy-reviewer` spawn — done once, so first-shot correctness offsets Fable's ~2× cost |
 | Security & regulated review | `opus → sonnet` | **Fable excluded** — its safety classifiers refuse security work |
 | Deep + standard review | `opus → sonnet` | Deep reviewers stay on Opus |
 | Mechanical build / refactor | `sonnet → haiku` | Deterministic fixes — Sonnet ceiling, never over-provisioned |
 | Search / doc / codemap | `haiku → sonnet` | Cheapest model that does the job |
+
+Each ladder also sets the effort its work runs at, declared in each agent's `effort:`
+frontmatter so it applies with no step at spawn time: lookups and docs `low`, routine and
+mechanical work `medium`, reviews, planning and strategy `high`, security review `xhigh`.
+Coding stays in the session, on Claude Code's `default` model (Opus) at `xhigh`.
 
 Capability order: **fable ≥ mythos > opus > sonnet > haiku** (source:
 Anthropic Models Overview, read 2026-07-24). A Max install fields

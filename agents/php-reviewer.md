@@ -3,6 +3,7 @@ name: php-reviewer
 description: Expert PHP code reviewer — type juggling, injection, deserialisation, Laravel and Symfony idiom, Eloquent and Doctrine query shape, upload and session handling. Use for all PHP code changes. Default reviewer for PHP code when a review is warranted.
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: opus
+effort: high
 ---
 
 # PHP Reviewer

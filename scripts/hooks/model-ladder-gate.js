@@ -4,103 +4,47 @@
 
 // Model-ladder enforcement, on BOTH ends of the ladder.
 //
-// THE DEFECT THIS FILE USED TO BE. It was registered on PreModelSwitch only and could only
-// BLOCK Fable, so an install that listed `fable` as available never fielded it. A gate that
-// only ever says no is the inert-config trap of `wiring-and-usage-review.md` in its sharpest
-// form, and the user noticed before any gate did.
-//
-// WHAT IT DOES NOW.
 //   PreModelSwitch     — blocks a switch to Fable during security/regulated work (unchanged).
-//   PreToolUse(Agent)  — resolves the spawn's role to its ladder and says which model that
-//                        ladder actually picks on THIS install, minus any tier that has hit
-//                        its plan limit (lib/model-exhaustion.js). A spawn that asks for an
-//                        exhausted tier is denied with the rung to use instead.
+//   PreToolUse(Agent)  — resolves the spawn's role to its ladder and the model that ladder
+//                        picks on THIS install, minus any tier that has hit its plan limit
+//                        (lib/model-exhaustion.js). A built-in spawn (general-purpose, Explore)
+//                        that names no model where its ladder is cheaper is refused with the
+//                        model to pass; one that asked for an exhausted tier is refused with the
+//                        rung to use instead; one that named a model is told, not overruled.
 //
-// WHY THE SPAWN SIDE ADVISES RATHER THAN SUBSTITUTES. A PreToolUse hook cannot rewrite
-// tool_input — the API offers allow, deny, or additionalContext and nothing else
-// (code.claude.com/docs/en/hooks, read 2026-09-21). "Silently swap in the right model" is not
-// available to any hook. The honest options are refuse-and-explain or tell-the-caller, and
-// refusing every under-provisioned spawn would block routine work over a heuristic, which is
-// how a hook gets switched off. The exception is the security ladder: Fable's classifiers
-// refuse cyber work, so that spawn buys a refusal rather than capability, and it is denied
-// outright at both events.
+// WHY BUILT-IN SPAWNS ARE REFUSED. One without a model runs on the session's, the costliest,
+// and general-purpose spawns alone were over a third of the account's usage while the advice
+// went unread. Setting the model here would need `updatedInput` with "allow", and "allow" also
+// skips the permission check (code.claude.com/docs/en/hooks, read 2026-12-11), so the caller
+// passes it: one more call. The Council's own agents carry theirs in their files. Quality
+// decides where the line falls: research, review, design and decisions keep the session model
+// (lib/model-ladders.js). Fable stays out of the security ladder: its classifiers refuse cyber work.
 //
-// CLAUDE_MODEL_LADDER=off disables. =strict also denies an under-provisioned strategic spawn.
+// CLAUDE_MODEL_LADDER=off disables. =advise only says which model. Otherwise it also refuses, with the model and
+// effort to pass, a built-in spawn without a model on a cheaper ladder and a strategic spawn that would run below its
+// ladder's best (=strict, kept as a name, behaves the same).
 
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const { homedir } = require("node:os");
 const exhaustion = require("./lib/model-exhaustion");
+const { LADDERS, EFFORT, roleFor } = require("./lib/model-ladders");
+
+// Ladders whose first rung costs less than the session model a spawn without one would inherit.
+const CHEAPER = new Set([
+  "search-explore",
+  "general-task",
+  "mechanical-build-fix",
+  "doc-codemap",
+]);
+// The agent types Claude Code builds in, which have no file to name a model ("" is general-purpose).
+const BUILT_IN = ["", "general-purpose", "Explore"];
 
 const SECURITY =
   /\b(security|vulnerab|exploit|cve|owasp|auth|credential|secret|pci|hipaa|gdpr|compliance|sanction|aml|kyc)\b/i;
 
-// Ladders, from model-tier-selection.md. Best first, floor last.
-// `fable` appears in exactly one ladder by design — reserving it for the work where
-// first-shot correctness offsets the premium is what stops it inflating routine cost.
-const LADDERS = new Map(Object.entries({
-  "strategic-deep-reasoning": ["fable", "opus", "sonnet"],
-  "security-and-regulated-review": ["opus", "sonnet"], // fable EXCLUDED — classifiers refuse
-  "deep-review-general": ["opus", "sonnet"],
-  "standard-review": ["opus", "sonnet"],
-  "mechanical-build-fix": ["sonnet", "haiku"],
-  "search-explore": ["haiku", "sonnet"],
-  "doc-codemap": ["haiku", "sonnet"],
-}));
-
-// Role resolution is by subagent_type first, because that is a declared fact about the spawn.
-// The prompt is consulted only to promote architect/planner onto the strategic ladder, since
-// those two serve both routine and strategic work and only the task tells them apart.
-const BY_AGENT = new Map(Object.entries({
-  architect: "strategic-deep-reasoning",
-  planner: "strategic-deep-reasoning",
-
-  "security-reviewer": "security-and-regulated-review",
-  "compliance-reviewer": "security-and-regulated-review",
-  "payments-reviewer": "security-and-regulated-review",
-  "health-reviewer": "security-and-regulated-review",
-  "education-reviewer": "security-and-regulated-review",
-  "risk-reviewer": "security-and-regulated-review",
-
-  "code-reviewer": "deep-review-general",
-  "database-reviewer": "deep-review-general",
-  "ai-ethics-reviewer": "deep-review-general",
-
-  "go-reviewer": "standard-review",
-  "python-reviewer": "standard-review",
-  "java-reviewer": "standard-review",
-  "mobile-reviewer": "standard-review",
-  "ux-reviewer": "standard-review",
-  "accessibility-reviewer": "standard-review",
-
-  "build-error-resolver": "mechanical-build-fix",
-  "go-build-resolver": "mechanical-build-fix",
-  "python-build-resolver": "mechanical-build-fix",
-  "rust-build-resolver": "mechanical-build-fix",
-  "java-build-resolver": "mechanical-build-fix",
-  "dotnet-build-resolver": "mechanical-build-fix",
-  "ruby-build-resolver": "mechanical-build-fix",
-  "php-build-resolver": "mechanical-build-fix",
-  "swift-build-resolver": "mechanical-build-fix",
-  "refactor-cleaner": "mechanical-build-fix",
-
-  Explore: "search-explore",
-  "general-purpose": "search-explore",
-
-  "doc-updater": "doc-codemap",
-}));
-
-// Work that earns the top rung: novel architecture, long-horizon migration, the hardest
-// non-security debugging. Deliberately narrow — a loose pattern here would field the most
-// expensive model on routine planning, the mirror image of the failure being fixed.
-const STRATEGIC =
-  /\b(architect\w*|novel|greenfield|from scratch|long.horizon|migration strategy|trade.?offs?|adr\b|rfc\b|hardest|root cause|blast radius|first.shot)\b/i;
-
-// CLAUDE_MODEL_AVAILABILITY overrides the file, comma-separated. This is an operator
-// capability, not a test seam: it is how you try a downgrade without editing the install,
-// how CI pins a known set, and how a shared machine runs a different plan's ladder. It
-// happens to make this hook deterministically testable, which is a consequence of the
-// capability rather than its purpose.
+// What this install can field: CLAUDE_MODEL_AVAILABILITY (comma-separated), else ~/.claude/.local/model-availability,
+// each an operator pinning a known set; else detected from the plan.
 function available() {
   const env = String(process.env.CLAUDE_MODEL_AVAILABILITY || "").trim();
   if (env) {
@@ -120,20 +64,42 @@ function available() {
       .map((l) => l.split("#", 1)[0].trim().toLowerCase())
       .filter(Boolean);
     if (models.length) return models;
-  } catch {
-    /* absent is a valid install state, not a fault — fall through to the documented default */
+  } catch (error) {
+    // Absent is a valid install state: the documented default follows. Anything else is said.
+    if (error.code !== "ENOENT")
+      process.stderr.write(
+        `[model-ladder] model-availability unread: ${error.code}\n`,
+      );
   }
-  return ["opus", "sonnet", "haiku"]; // model-tier-selection.md: Fable is opt-in
+  return ["opus", "sonnet", "haiku", ...offered()]; // the paid plans' models, plus what this plan adds
 }
 
-function roleFor(input) {
-  const base = BY_AGENT.get(String(input.subagent_type || "").trim());
-  if (!base) return null;
-  if (base === "strategic-deep-reasoning") {
-    const text = `${input.description || ""} ${input.prompt || ""}`;
-    return STRATEGIC.test(text) ? base : "deep-review-general";
+// The models this plan adds beyond the paid plans' three, as Claude Code caches them for its /model picker
+// (~/.claude.json additionalModelOptionsCache). Undocumented, so anything unreadable means none: the default
+// stays the safe one, since a spawn on a model the plan lacks fails.
+function offered() {
+  try {
+    const cache = JSON.parse(readFileSync(join(homedir(), ".claude.json"), "utf8")).additionalModelOptionsCache;
+    const ids = Array.isArray(cache) ? cache.map((option) => String(option?.value || "")) : [];
+    return ids.some((id) => id.startsWith("claude-fable")) ? ["fable"] : [];
+  } catch (error) {
+    if (error.code !== "ENOENT") process.stderr.write(`[model-ladder] plan's models unread: ${error.code || error.name}\n`);
+    return [];
   }
-  return base;
+}
+
+// The model a Council agent's own file names, which a spawn passing none runs on. Read from the agents directory of
+// the install this hook belongs to, so it is the file that spawn will use; a name outside the pattern reads nothing.
+function declared(type) {
+  const name = String(type || "").trim();
+  if (!/^[a-z0-9-]+$/.test(name)) return "";
+  try {
+    const text = readFileSync(join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
+    return text.match(/^model:\s*(\S+)\s*$/m)?.[1] || "";
+  } catch (error) {
+    if (error.code !== "ENOENT") process.stderr.write(`[model-ladder] ${name} definition unread: ${error.code}\n`);
+    return "";
+  }
 }
 
 const resolve = (ladder, have) => ladder.find((m) => have.includes(m)) || null;
@@ -151,9 +117,15 @@ function pick(role, have, gone) {
   if (!planned || !gone.includes(planned)) return planned;
   const usable = have.filter((m) => !gone.includes(m));
   const up = CAPABILITY.slice(CAPABILITY.indexOf(planned) + 1).find(
-    (m) => usable.includes(m) && !(m === "fable" && role === "security-and-regulated-review"),
+    (m) =>
+      usable.includes(m) &&
+      !(m === "fable" && role === "security-and-regulated-review"),
   );
-  return up || ladder.slice(ladder.indexOf(planned) + 1).find((m) => usable.includes(m)) || null;
+  return (
+    up ||
+    ladder.slice(ladder.indexOf(planned) + 1).find((m) => usable.includes(m)) ||
+    null
+  );
 }
 
 function emit(obj) {
@@ -169,83 +141,105 @@ function ladderAdvice(input, role, best, asked, gone) {
   const ladder = LADDERS.get(role).join(" -> ");
   const outage = gone.length ? ` (plan limit reached: ${gone.join(", ")})` : "";
   if (asked) {
-    return `${input.subagent_type} resolves to the ${role} ladder [${ladder}]; the best model ` +
-      `available on this install is "${best}"${outage}, not "${asked}".`;
+    return (
+      `${input.subagent_type} resolves to the ${role} ladder [${ladder}]; the best model ` +
+      `available on this install is "${best}"${outage}, not "${asked}".`
+    );
   }
-  return `${input.subagent_type} resolves to the ${role} ladder [${ladder}]; on this install ` +
-    `that is model: "${best}"${outage}. No model was passed, so this spawn inherits the ` +
-    `session model instead of the ladder's choice.`;
+  // A built-in agent has no file to name a model, so without one it runs on the session's.
+  const fallback = BUILT_IN.includes(String(input.subagent_type || "").trim())
+    ? "No model was passed, so this spawn inherits the session model instead of the ladder's choice."
+    : "No model was passed: the agent's own file names it, or the session's is used.";
+  return (
+    `${input.subagent_type || "general-purpose"} resolves to the ${role} ladder [${ladder}]; on this install ` +
+    `that is model: "${best}"${outage}. ${fallback}`
+  );
 }
 
 function routeInput(input, mode) {
   if (input.tool_name !== "Agent" && input.tool_name !== "Task") {
     return;
   }
-    const ti = input.tool_input || {};
-    const role = roleFor(ti);
-    if (!role) process.exit(0); // an agent type with no declared ladder is not ours to route
+  const ti = input.tool_input || {};
+  const role = roleFor(ti);
+  if (!role) process.exit(0); // an agent type with no declared ladder is not ours to route
 
-    const have = available();
-    const gone = exhaustion.exhausted();
-    const best = pick(role, have, gone);
-    if (!best) process.exit(0); // no rung of this ladder is available here; nothing to say
-    const asked = String(ti.model || "")
-      .trim()
-      .toLowerCase();
+  const have = available();
+  const gone = exhaustion.exhausted();
+  const best = pick(role, have, gone);
+  if (!best) process.exit(0); // no rung of this ladder is available here; nothing to say
+  const asked = String(ti.model || "")
+    .trim()
+    .toLowerCase();
 
-    // A tier that hit its plan limit fails every spawn until the window resets, and Claude
-    // Code's own fallback skips limit errors. Refusing here, with the rung to use instead, is
-    // what makes the switch automatic: the Council re-spawns on the named model.
-    const askedTier = exhaustion.tierOf(asked);
-    if (askedTier && gone.includes(askedTier)) {
-      emit({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason:
-            `"${asked}" has hit its plan limit on this account, so this spawn would fail. ` +
-            `Re-spawn with model: "${best}", the next available rung of the ${role} ladder. ` +
-            "Say so in the reply: the work is running on a different model than planned.",
-        },
-      });
-    }
-
-    // The one unambiguous policy violation: Fable on the security/regulated ladder.
-    if (asked === "fable" && role === "security-and-regulated-review") {
-      emit({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason:
-            "model-tier-selection.md excludes Fable from the security-and-regulated-review " +
-            "ladder: its classifiers refuse cyber work, so this spawn buys a refusal, not " +
-            `capability. Use model: "${best}".`,
-        },
-      });
-    }
-
-    if (asked === best) process.exit(0); // already on the right rung
-
-    const line = ladderAdvice(ti, role, best, asked, gone);
-
-    // strict mode refuses an under-provisioned strategic spawn: that is the rung where
-    // first-shot correctness is the entire reason the ladder exists.
-    if (mode === "strict" && role === "strategic-deep-reasoning") {
-      emit({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "deny",
-          permissionDecisionReason: `${line} Re-spawn with model: "${best}".`,
-        },
-      });
-    }
-
+  // A tier that hit its plan limit fails every spawn until the window resets, and Claude
+  // Code's own fallback skips limit errors. Refusing here, with the rung to use instead, is
+  // what makes the switch automatic: the Council re-spawns on the named model.
+  const askedTier = exhaustion.tierOf(asked);
+  if (askedTier && gone.includes(askedTier)) {
     emit({
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
-        additionalContext: `[model-ladder] ${line}`,
+        permissionDecision: "deny",
+        permissionDecisionReason:
+          `"${asked}" has hit its plan limit on this account, so this spawn would fail. ` +
+          `Re-spawn with model: "${best}", the next available rung of the ${role} ladder. ` +
+          "Say so in the reply: the work is running on a different model than planned.",
       },
     });
+  }
+
+  // The one unambiguous policy violation: Fable on the security/regulated ladder.
+  if (asked === "fable" && role === "security-and-regulated-review") {
+    emit({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason:
+          "model-tier-selection.md excludes Fable from the security-and-regulated-review " +
+          "ladder: its classifiers refuse cyber work, so this spawn buys a refusal, not " +
+          `capability. Use model: "${best}".`,
+      },
+    });
+  }
+
+  if (asked === best) process.exit(0); // already on the right rung
+
+  const line = ladderAdvice(ti, role, best, asked, gone);
+
+  // A built-in spawn naming no model where its ladder is cheaper: refused with the model to pass (see the header).
+  const builtIn = BUILT_IN.includes(String(ti.subagent_type || "").trim());
+  if (builtIn && !asked && CHEAPER.has(role) && mode !== "advise") {
+    emit({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason:
+          `${line} Re-spawn it with model: "${best}", effort: "${EFFORT.get(role)}". A task that needs the ` +
+          "session's own model (research, review, design, a decision) passes that model instead.",
+      },
+    });
+  }
+
+  // A strategic spawn that would run below its ladder's best, on the model it passed or else the one its agent file
+  // names, is refused with the model and effort to pass: a plan or a design is done once, and that rung is the
+  // entire reason the ladder exists.
+  if (role === "strategic-deep-reasoning" && mode !== "advise" && (asked || declared(ti.subagent_type)) !== best) {
+    emit({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `${line} Re-spawn with model: "${best}", effort: "${EFFORT.get(role)}".`,
+      },
+    });
+  }
+
+  emit({
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      additionalContext: `[model-ladder] ${line}`,
+    },
+  });
 }
 
 function routeSwitch(input) {
@@ -255,11 +249,7 @@ function routeSwitch(input) {
 
   // Only the session's own signals — never a network call, which would put a hook on the
   // critical path of every model switch.
-  const haystack = [
-    input.prompt,
-    input.reason,
-    input.transcript_excerpt,
-  ]
+  const haystack = [input.prompt, input.reason, input.transcript_excerpt]
     .filter(Boolean)
     .join(" ");
   if (!SECURITY.test(haystack)) process.exit(0);
@@ -267,18 +257,21 @@ function routeSwitch(input) {
   process.stderr.write(
     "[model-ladder] BLOCKED: switch to Fable during security/regulated work. " +
       "model-tier-selection.md excludes Fable from the security-and-regulated-review " +
-      "ladder — its classifiers refuse cyber work, so the switch buys a refusal, not " +
+      "ladder: its classifiers refuse cyber work, so the switch buys a refusal, not " +
       "capability. Use opus (or mythos where provisioned).\n",
   );
   process.exit(2); // blocking: this is a policy violation, not advice
- }
+}
 
 process.stdin.on("end", () => {
   const mode = (process.env.CLAUDE_MODEL_LADDER || "on").toLowerCase();
   if (mode === "off") return;
   let input;
-  try { input = JSON.parse(data || "{}"); }
-  catch { return; }
+  try {
+    input = JSON.parse(data || "{}");
+  } catch {
+    return;
+  }
   routeInput(input, mode);
   routeSwitch(input);
 });

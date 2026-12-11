@@ -3,6 +3,7 @@ name: comms-reviewer
 description: Communications specialist — public-facing artifacts, marketing copy, release notes, API docs, status-page templates, incident comms, press releases, crisis comms, brand consistency, regulatory disclosure quality. Use on README / CHANGELOG / RELEASE_NOTES, marketing copy, blog posts, status-page updates, incident comms templates, public API docs. Co-owns Council Division 16 with doc-updater.
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: sonnet
+effort: high
 ---
 
 # Communications Reviewer

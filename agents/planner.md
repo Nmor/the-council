@@ -3,6 +3,7 @@ name: planner
 description: Break settled work into small verifiable tasks with stable labels, dependencies and bounded handoffs — AFTER design questions are resolved. Use when implementation needs an actionable breakdown or an existing plan needs refinement. Unresolved design/trade-off questions go to architect first; this agent turns the chosen design into an executable plan.
 tools: ["Read", "Grep", "Glob"]
 model: opus
+effort: high
 ---
 
 # Planner

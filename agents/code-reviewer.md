@@ -3,6 +3,7 @@ name: code-reviewer
 description: "Review correctness, security, functionality, maintainability and affected consumers. Use for independent cross-language reviews or languages without a specialist. Single-language changes go to that language's reviewer; config/markup changes go to config-reviewer."
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: opus
+effort: high
 ---
 
 # Code Reviewer
