@@ -18,6 +18,9 @@ All notable changes to **The Council** are documented in this file.
 - Codex installation and removal roll config changes back with the managed files
   when a write fails. Newly created configs remain private; existing modes are kept.
 
+- Claude security and regulated spawns refuse full Fable model IDs and context-window
+  aliases as well as the short name.
+
 ## 2026-11-23 — Complete outcomes and batch verification
 
 - Claude, Codex and other agents finish complete user outcomes, commit promptly,

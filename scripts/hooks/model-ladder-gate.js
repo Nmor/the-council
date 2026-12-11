@@ -211,7 +211,7 @@ function routeInput(input, mode) {
   }
 
   // The one unambiguous policy violation: Fable on the security/regulated ladder.
-  if (asked === "fable" && role === "security-and-regulated-review") {
+  if (askedTier === "fable" && role === "security-and-regulated-review") {
     emit({
       hookSpecificOutput: {
         hookEventName: "PreToolUse",

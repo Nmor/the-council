@@ -120,12 +120,15 @@ describe("model-ladder-gate — Fable stays off the security ladder", () => {
       "compliance-reviewer",
       "payments-reviewer",
       "health-reviewer",
+      "education-reviewer",
       "risk-reviewer",
     ]) {
-      assert.ok(
-        denial(spawn({ subagent_type: a, model: "fable" })),
-        `${a} should refuse fable`,
-      );
+      for (const model of ["fable", "fable[1m]", "claude-fable-5-2"]) {
+        assert.ok(
+          denial(spawn({ subagent_type: a, model })),
+          `${a} should refuse ${model}`,
+        );
+      }
     }
   });
 
