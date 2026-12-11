@@ -493,7 +493,8 @@ def transact(home: Path, changes: dict[str, bytes | None]) -> None:
     try:
         for name, content in changes.items():
             path = safe_target(home, name)
-            snapshots[name] = (read_optional(path), path.stat().st_mode & 0o777 if path.exists() else 0o644)
+            default_mode = 0o600 if name in (MANIFEST, 'config.toml') else 0o644
+            snapshots[name] = (read_optional(path), path.stat().st_mode & 0o777 if path.exists() else default_mode)
             missing = []
             parent = path.parent
             while not parent.exists():
@@ -555,6 +556,9 @@ def install(home: Path, source: Path, projects=(), plan=None, dry_run=False, ski
     result = {'version': 1, 'source_revision': revision, 'skill_profile': skill_profile, 'files': records}
     changes[MANIFEST] = json_bytes(result)
     config = tuning.tuned_config(home)
+    config_result = tuning.write_config(home, config, True, atomic_write)
+    if config is not None and not (home / 'config.toml').is_symlink():
+        changes['config.toml'] = config or None
     backup = None
     if not dry_run:
         if reconcile:
@@ -562,7 +566,7 @@ def install(home: Path, source: Path, projects=(), plan=None, dry_run=False, ski
         transact(home, changes)
     return {'files': len(records), 'source_revision': revision, 'skill_profile': skill_profile, 'dry_run': dry_run,
             'backup': backup, 'retained_local': sorted(name for name, entry in records.items() if entry.get('local')),
-            'config': tuning.write_config(home, config, dry_run, atomic_write)}
+            'config': config_result}
 
 
 def uninstall(home: Path, dry_run=False) -> dict:
@@ -573,9 +577,12 @@ def uninstall(home: Path, dry_run=False) -> dict:
     changes = {name: original_bytes(manifest, home, name) for name in manifest['files']}
     changes[MANIFEST] = None
     config = tuning.untuned_config(home)
+    config_result = tuning.write_config(home, config, True, atomic_write)
+    if config is not None and not (home / 'config.toml').is_symlink():
+        changes['config.toml'] = config or None
     if not dry_run:
         transact(home, changes)
-    return {'files': len(manifest['files']), 'dry_run': dry_run, 'config': tuning.write_config(home, config, dry_run, atomic_write)}
+    return {'files': len(manifest['files']), 'dry_run': dry_run, 'config': config_result}
 
 
 def verify(home: Path) -> dict:
