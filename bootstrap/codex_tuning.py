@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import tomllib
@@ -29,8 +30,18 @@ SECURITY_ROLES = {'security-reviewer', 'compliance-reviewer', 'payments-reviewer
                   'health-reviewer', 'education-reviewer', 'risk-reviewer'}
 ROLE_KEYS = {'model', 'model_reasoning_effort'}
 CHOICES = 'council-models.toml'
-COMPACT_LINE = 'model_post_turn_compact_threshold_percent = 80  # The Council: compact after a reply once 80% full.\n'
-COUNCIL_LINES = re.compile(r'\A(?:[a-z_]+ = [^\n#]*  # The Council: [^\n]*\n)*')
+LEGACY_COMPACT_LINE = 'model_post_turn_compact_threshold_percent = 80  # The Council: compact after a reply once 80% full.\n'
+COUNCIL_LINES = re.compile(r'\A(?:[a-z_]+ = [^\n]*  # The Council: [^\n]*\n)*')
+
+
+def _config_line(key: str, value, note: str) -> str:
+    assignment = f'{key} = {json.dumps(value)}'
+    receipt = hashlib.sha256(assignment.encode('utf-8')).hexdigest()
+    return f'{assignment}  # The Council: {note}. [sha256={receipt}]\n'
+
+
+COMPACT_LINE = _config_line('model_post_turn_compact_threshold_percent', 80,
+                            'compact after a reply once 80% full')
 
 
 def _read(path: Path) -> bytes | None:
@@ -135,7 +146,16 @@ def without_council_lines(config: bytes | None) -> bytes | None:
     if config is None:
         return None
     text = config.decode('utf-8')
-    kept = COUNCIL_LINES.sub('', text, count=1)
+    prefix = COUNCIL_LINES.match(text).group()
+    kept_lines = []
+    for line in prefix.splitlines(keepends=True):
+        assignment, comment = line.rsplit('  # The Council: ', 1)
+        receipt = re.search(r' \[sha256=([0-9a-f]{64})\]\n\Z', comment)
+        owned = receipt is not None and receipt.group(1) == hashlib.sha256(assignment.encode('utf-8')).hexdigest()
+        # Only this exact legacy value is known. Unreceipted model choices may have been edited by the owner.
+        if not owned and line != LEGACY_COMPACT_LINE:
+            kept_lines.append(line)
+    kept = ''.join(kept_lines) + text[len(prefix):]
     return kept.encode('utf-8') if kept != text else None
 
 
@@ -151,7 +171,7 @@ def tuned_config(home: Path) -> bytes | None:
                ('model_reasoning_effort', _step('high', models, model), 'code at high effort'),
                ('plan_mode_reasoning_effort', _step('xhigh', models, model), 'plan at the top effort, up to xhigh'),
                ('review_model', choices.get('deep', {}).get('model'), '/review on your deep pick (council-models.toml)'))
-    lines = ''.join(f'{key} = {json.dumps(value)}  # The Council: {note}.\n'
+    lines = ''.join(_config_line(key, value, note)
                     for key, value, note in council if value is not None and key not in present)
     tuned = lines.encode('utf-8') + base  # top-level keys must come before any table
     tomllib.loads(tuned.decode('utf-8'))

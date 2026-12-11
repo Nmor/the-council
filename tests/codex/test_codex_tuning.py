@@ -145,7 +145,7 @@ class ChoiceTests(unittest.TestCase):
     def test_a_config_holding_only_council_lines_is_refreshed(self):
         # Every line is the Council's: a refresh replaces them rather than keeping a stale model as if the owner set it.
         (self.home / 'config.toml').write_text(
-            'model = "retired-one"  # The Council: your account\'s first-listed model (models_cache.json).\n')
+            tuning._config_line('model', 'retired-one', "your account's first-listed model (models_cache.json)"))
         self.assertEqual(tomllib.loads(tuning.tuned_config(self.home).decode())['model'], 'big-one')
 
     def test_install_refresh_uses_the_new_model_for_every_role_effort(self):
@@ -294,6 +294,46 @@ class ConfigTests(unittest.TestCase):
         self.config.symlink_to(target)
         self.assertIn('symlink', tuning.write_config(self.home, b'x = 1\n', False, None))
         self.assertEqual(target.read_bytes(), b'')
+
+    def test_edited_generated_values_survive_refresh_and_uninstall(self):
+        examples = (('model_post_turn_compact_threshold_percent', 80, 55),
+                    ('model', 'old-model', 'owner-model'),
+                    ('model_reasoning_effort', 'high', 'medium'),
+                    ('plan_mode_reasoning_effort', 'xhigh', 'high'),
+                    ('review_model', 'old-review', 'owner-review'))
+        for key, original, owner in examples:
+            with self.subTest(key=key):
+                generated = tuning._config_line(key, original, 'generated default')
+                edited = generated.replace(f'{key} = {json.dumps(original)}', f'{key} = {json.dumps(owner)}', 1)
+                body = '# owner comment\n[mcp_servers.x]\nurl = "https://example.test"\n'
+                content = (edited + body).encode()
+                self.config.write_bytes(content)
+                refreshed = tuning.tuned_config(self.home)
+                refreshed = content if refreshed is None else refreshed
+                self.assertEqual(tomllib.loads(refreshed.decode())[key], owner)
+                self.config.write_bytes(refreshed)
+                uninstalled = tuning.untuned_config(self.home)
+                self.assertEqual(refreshed if uninstalled is None else uninstalled, content)
+
+    def test_legacy_edited_defaults_are_preserved(self):
+        for content in (tuning.LEGACY_COMPACT_LINE.replace('= 80 ', '= 55 '),
+                        'model = "owner-model"  # The Council: account model.\n'):
+            with self.subTest(content=content):
+                self.config.write_text(content)
+                self.assertIsNone(tuning.untuned_config(self.home))
+                refreshed = tuning.tuned_config(self.home)
+                self.assertEqual(tomllib.loads((refreshed or content.encode()).decode()).items() >=
+                                 tomllib.loads(content).items(), True)
+
+    def test_exact_legacy_compaction_line_can_be_upgraded_and_removed(self):
+        self.config.write_text(tuning.LEGACY_COMPACT_LINE)
+        self.assertEqual(tuning.untuned_config(self.home), b'')
+        self.assertEqual(tuning.tuned_config(self.home), tuning.COMPACT_LINE.encode())
+
+    def test_uninstall_preserves_council_like_comments_inside_tables(self):
+        content = '[table]\n' + tuning._config_line('model', 'mine', 'not a top-level Council default')
+        self.config.write_text(content)
+        self.assertIsNone(tuning.untuned_config(self.home))
 
 
 class InstalledPickTests(unittest.TestCase):

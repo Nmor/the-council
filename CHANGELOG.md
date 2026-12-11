@@ -11,6 +11,9 @@ All notable changes to **The Council** are documented in this file.
 - Codex security and regulated reviewers use a separate `security` weight targeting
   `xhigh`, matching Claude's role group. Models and effort can be configured separately
   from general reviews; unsupported defaults step down to the model's supported level.
+- Codex model refreshes compute role effort against the new session model. Effort-only
+  overrides are validated before installation, and value receipts preserve edited owner
+  settings on refresh and uninstall, even when their Council comments remain.
 
 ## 2026-11-23 — Complete outcomes and batch verification
 

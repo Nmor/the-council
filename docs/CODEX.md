@@ -27,6 +27,9 @@ unchanged. Specialist roles inherit that model, and each carries the effort for 
 for lookups and docs, `medium` for builds, `high` for general reviews, and `xhigh` for security,
 compliance, payments, healthcare, education and risk reviews, plus architecture, planning and
 strategy. Effort steps down to a supported level; without a model list it is capped at `high`.
+Generated settings carry a value receipt in their comment. Editing a value keeps it yours on
+refresh and uninstall, even if you leave that comment. Legacy model settings without a receipt
+are preserved; remove one yourself to return that setting to automatic selection.
 
 To use other models from your list, `council-models.toml` in your Codex home picks them per weight
 (its `deep` pick also becomes `review_model`); the installer checks each against your model list:
@@ -42,6 +45,8 @@ effort = "xhigh" # Choose a model that supports this level.
 
 The `security` weight is independent of `deep` (general review) and `strategic` (planning).
 Omit its section to inherit the session model with the supported effort above.
+An effort-only override is checked against that inherited model. Explicit unsupported or
+misspelled effort is refused before installation; a model-only choice uses the supported default.
 Reinstall after editing it. An existing `AGENTS.override.md` must be reconciled first
 because it would shadow the installed `AGENTS.md` block.
 
