@@ -2,23 +2,10 @@
 // Size budget: 12 KB. Check: wc -c; gate: token-budget.mjs --check.
 "use strict";
 
-// Model-ladder enforcement, on BOTH ends of the ladder.
-//
-//   PreModelSwitch     — blocks a switch to Fable during security/regulated work (unchanged).
-//   PreToolUse(Agent)  — resolves the spawn's role to its ladder and the model that ladder
-//                        picks on THIS install, minus any tier that has hit its plan limit
-//                        (lib/model-exhaustion.js). A built-in spawn (general-purpose, Explore)
-//                        that names no model where its ladder is cheaper is refused with the
-//                        model to pass; one that asked for an exhausted tier is refused with the
-//                        rung to use instead; one that named a model is told, not overruled.
-//
-// WHY BUILT-IN SPAWNS ARE REFUSED. One without a model runs on the session's, the costliest,
-// and general-purpose spawns alone were over a third of the account's usage while the advice
-// went unread. Setting the model here would need `updatedInput` with "allow", and "allow" also
-// skips the permission check (code.claude.com/docs/en/hooks, read 2026-12-11), so the caller
-// passes it: one more call. The Council's own agents carry theirs in their files. Quality
-// decides where the line falls: research, review, design and decisions keep the session model
-// (lib/model-ladders.js). Fable stays out of the security ladder: its classifiers refuse cyber work.
+// PreModelSwitch excludes Fable from security work. PreToolUse resolves role, availability and exhaustion;
+// built-in spawns missing a model and explicit low-effort Haiku requests are refused with corrected inputs.
+// Using updatedInput with allow would skip permission checks, so callers must re-spawn themselves.
+// Research, review, design and decisions keep the session model (lib/model-ladders.js).
 //
 // CLAUDE_MODEL_LADDER=off disables. =advise only says which model. Otherwise it also refuses, with the model and
 // effort to pass, a built-in spawn without a model on a cheaper ladder and a strategic spawn that would run below its
@@ -79,25 +66,38 @@ function available() {
 // stays the safe one, since a spawn on a model the plan lacks fails.
 function offered() {
   try {
-    const cache = JSON.parse(readFileSync(join(homedir(), ".claude.json"), "utf8")).additionalModelOptionsCache;
-    const ids = Array.isArray(cache) ? cache.map((option) => String(option?.value || "")) : [];
+    const cache = JSON.parse(
+      readFileSync(join(homedir(), ".claude.json"), "utf8"),
+    ).additionalModelOptionsCache;
+    const ids = Array.isArray(cache)
+      ? cache.map((option) => String(option?.value || ""))
+      : [];
     return ids.some((id) => id.startsWith("claude-fable")) ? ["fable"] : [];
   } catch (error) {
-    if (error.code !== "ENOENT") process.stderr.write(`[model-ladder] plan's models unread: ${error.code || error.name}\n`);
+    if (error.code !== "ENOENT")
+      process.stderr.write(
+        `[model-ladder] plan's models unread: ${error.code || error.name}\n`,
+      );
     return [];
   }
 }
 
 // The model a Council agent's own file names, which a spawn passing none runs on. Read from the agents directory of
 // the install this hook belongs to, so it is the file that spawn will use; a name outside the pattern reads nothing.
-function declared(type) {
+function declared(type, field = "model") {
   const name = String(type || "").trim();
   if (!/^[a-z0-9-]+$/.test(name)) return "";
   try {
-    const text = readFileSync(join(__dirname, "..", "..", "agents", `${name}.md`), "utf8");
-    return text.match(/^model:\s*(\S+)\s*$/m)?.[1] || "";
+    const text = readFileSync(
+      join(__dirname, "..", "..", "agents", `${name}.md`),
+      "utf8",
+    );
+    return text.match(new RegExp(`^${field}:\\s*(\\S+)\\s*$`, "m"))?.[1] || "";
   } catch (error) {
-    if (error.code !== "ENOENT") process.stderr.write(`[model-ladder] ${name} definition unread: ${error.code}\n`);
+    if (error.code !== "ENOENT")
+      process.stderr.write(
+        `[model-ladder] ${name} definition unread: ${error.code}\n`,
+      );
     return "";
   }
 }
@@ -161,6 +161,27 @@ function routeInput(input, mode) {
     return;
   }
   const ti = input.tool_input || {};
+  const model = ti.model || declared(ti.subagent_type);
+  const effort = String(ti.effort || declared(ti.subagent_type, "effort"))
+    .trim()
+    .toLowerCase();
+  if (exhaustion.tierOf(model) === "haiku" && effort === "low") {
+    const reason =
+      'Haiku requires at least medium effort. Re-spawn with effort: "medium" or higher.';
+    emit({
+      hookSpecificOutput:
+        mode === "advise"
+          ? {
+              hookEventName: "PreToolUse",
+              additionalContext: `[model-ladder] ${reason}`,
+            }
+          : {
+              hookEventName: "PreToolUse",
+              permissionDecision: "deny",
+              permissionDecisionReason: reason,
+            },
+    });
+  }
   const role = roleFor(ti);
   if (!role) process.exit(0); // an agent type with no declared ladder is not ours to route
 
@@ -183,7 +204,7 @@ function routeInput(input, mode) {
         permissionDecision: "deny",
         permissionDecisionReason:
           `"${asked}" has hit its plan limit on this account, so this spawn would fail. ` +
-          `Re-spawn with model: "${best}", the next available rung of the ${role} ladder. ` +
+          `Re-spawn with model: "${best}", effort: "${EFFORT.get(role)}", the next available rung of the ${role} ladder. ` +
           "Say so in the reply: the work is running on a different model than planned.",
       },
     });
@@ -224,7 +245,11 @@ function routeInput(input, mode) {
   // A strategic spawn that would run below its ladder's best, on the model it passed or else the one its agent file
   // names, is refused with the model and effort to pass: a plan or a design is done once, and that rung is the
   // entire reason the ladder exists.
-  if (role === "strategic-deep-reasoning" && mode !== "advise" && (asked || declared(ti.subagent_type)) !== best) {
+  if (
+    role === "strategic-deep-reasoning" &&
+    mode !== "advise" &&
+    (asked || declared(ti.subagent_type)) !== best
+  ) {
     emit({
       hookSpecificOutput: {
         hookEventName: "PreToolUse",

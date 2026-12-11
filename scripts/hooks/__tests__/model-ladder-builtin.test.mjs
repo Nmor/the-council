@@ -48,15 +48,16 @@ describe("model-ladder-gate — a built-in spawn names its model", () => {
       "sonnet",
     ],
   ];
-  // A lookup runs at low effort, other routine work at medium: a model other than the session's otherwise takes
-  // that model's own default effort.
-  const EFFORT = { haiku: "low", sonnet: "medium" };
+  // Lookups and other routine work share the medium quality floor.
+  const EFFORT = { haiku: "medium", sonnet: "medium" };
   for (const [input, expected] of BUILT_IN) {
     test(`a built-in spawn without a model (${input.prompt}) is refused with model "${expected}" and its effort`, () => {
       const r = spawn(input);
       assert.match(
         denial(r),
-        new RegExp(`Re-spawn it with model: "${expected}", effort: "${EFFORT[expected]}"`),
+        new RegExp(
+          `Re-spawn it with model: "${expected}", effort: "${EFFORT[expected]}"`,
+        ),
       );
     });
   }
@@ -98,36 +99,157 @@ describe("model-ladder-gate — a built-in spawn names its model", () => {
 describe("agent files carry their ladder's effort", () => {
   // A subagent on a model other than the session's takes that model's default effort unless its file names one,
   // so a missing or drifted value silently spends more tokens, or less thought, than its work warrants.
-  const { EFFORT, roleFor } = createRequire(import.meta.url)("../lib/model-ladders.js");
+  const { EFFORT, roleFor } = createRequire(import.meta.url)(
+    "../lib/model-ladders.js",
+  );
   const agents = join(import.meta.dirname, "..", "..", "..", "agents");
-  for (const file of readdirSync(agents).filter((name) => name.endsWith(".md"))) {
-    const front = readFileSync(join(agents, file), "utf8").match(/^---\n([\s\S]*?)\n---\n/)?.[1] || "";
+  for (const file of readdirSync(agents).filter((name) =>
+    name.endsWith(".md"),
+  )) {
+    const front =
+      readFileSync(join(agents, file), "utf8").match(
+        /^---\n([\s\S]*?)\n---\n/,
+      )?.[1] || "";
     const model = front.match(/^model:\s*(\S+)\s*$/m)?.[1];
     const effort = front.match(/^effort:\s*(\S+)\s*$/m)?.[1];
     const role = roleFor({ subagent_type: file.replace(/\.md$/, "") });
     test(`${file}`, () => {
-      if (role) assert.equal(effort, EFFORT.get(role), `${file} is on the ${role} ladder`);
-      else if (model === "inherit") assert.equal(effort, undefined, "an inheriting seat keeps the session's effort");
-      else assert.ok(["low", "medium", "high", "xhigh"].includes(effort), `${file} names no effort`);
+      if (role)
+        assert.equal(
+          effort,
+          EFFORT.get(role),
+          `${file} is on the ${role} ladder`,
+        );
+      else if (model === "inherit")
+        assert.equal(
+          effort,
+          undefined,
+          "an inheriting seat keeps the session's effort",
+        );
+      else
+        assert.ok(
+          ["low", "medium", "high", "xhigh"].includes(effort),
+          `${file} names no effort`,
+        );
     });
   }
+});
+
+describe("Haiku never runs at low effort", () => {
+  for (const tool_name of ["Agent", "Task"]) {
+    for (const model of ["haiku", "claude-haiku-5-5", "claude-haiku-5-5[1m]"]) {
+      test(`${tool_name} refuses low effort for ${model}, including agents without a ladder`, () => {
+        const r = run(
+          "model-ladder-gate.js",
+          {
+            tool_name,
+            tool_input: {
+              subagent_type: "plugin-lookup",
+              model,
+              effort: "low",
+            },
+          },
+          MAX,
+        );
+        assert.equal(r.code, 0);
+        assert.match(denial(r), /Haiku requires at least medium effort/);
+        assert.match(denial(r), /effort: "medium"/);
+      });
+    }
+  }
+
+  test("an explicit low override cannot weaken the documentation agent", () => {
+    const r = spawn({ subagent_type: "doc-updater", effort: "low" });
+    assert.match(denial(r), /Haiku requires at least medium effort/);
+  });
+
+  for (const effort of ["medium", "high", "xhigh"]) {
+    test(`Haiku ${effort} remains available`, () => {
+      const r = spawn({ subagent_type: "Explore", model: "haiku", effort });
+      assert.equal(r.code, 0);
+      assert.equal(r.stdout.trim(), "");
+    });
+  }
+
+  test("the quality floor leaves other models' explicit effort alone", () => {
+    const r = spawn({
+      subagent_type: "plugin-lookup",
+      model: "sonnet",
+      effort: "low",
+    });
+    assert.equal(r.code, 0);
+    assert.equal(r.stdout.trim(), "");
+  });
+
+  test("advice mode explains the same minimum", () => {
+    const r = spawn(
+      { subagent_type: "Explore", model: "haiku", effort: "low" },
+      { ...MAX, CLAUDE_MODEL_LADDER: "advise" },
+    );
+    assert.equal(denial(r), "");
+    assert.match(ctx(r), /Haiku requires at least medium effort/);
+  });
+
+  test("an exhausted lookup model's replacement includes the effort floor", () => {
+    const record = join(tmpdir(), "haiku-effort-exhaustion.json");
+    writeFileSync(record, JSON.stringify({ haiku: Date.now() }));
+    const r = spawn(
+      { subagent_type: "Explore", model: "haiku", effort: "medium" },
+      { ...MAX, CLAUDE_MODEL_EXHAUSTED_FILE: record },
+    );
+    assert.match(denial(r), /model: "sonnet", effort: "medium"/);
+  });
+
+  test("the installed settings payload starts Haiku at medium", () => {
+    const settings = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, "..", "..", "..", "settings.json"),
+        "utf8",
+      ),
+    );
+    assert.equal(
+      settings.modelSettings["claude-haiku-5-5"].effortLevel,
+      "medium",
+    );
+  });
 });
 
 describe("availability follows the plan when nothing pins it", () => {
   test("with no pinned set, the plan's own models decide", () => {
     // Claude Code caches the models a plan adds for its /model picker; an unreadable cache keeps the safe default.
     for (const [cache, model] of [
-      [{ additionalModelOptionsCache: [{ value: "claude-fable-5-2[1m]", label: "Fable" }] }, "fable"],
+      [
+        {
+          additionalModelOptionsCache: [
+            { value: "claude-fable-5-2[1m]", label: "Fable" },
+          ],
+        },
+        "fable",
+      ],
       [{ additionalModelOptionsCache: [] }, "opus"],
       ["not json", "opus"],
     ]) {
       const home = mkdtempSync(join(tmpdir(), "ladder-plan-"));
-      writeFileSync(join(home, ".claude.json"), typeof cache === "string" ? cache : JSON.stringify(cache));
-      const r = run("model-ladder-gate.js",
-        { tool_name: "Agent", tool_input: { subagent_type: "planner", description: "plan the batch" } },
-        { ...NONE, HOME: home, CLAUDE_MODEL_AVAILABILITY: "" });
-      assert.match(ctx(r) + denial(r), new RegExp(`that is model: "${model}"`), JSON.stringify(cache));
+      writeFileSync(
+        join(home, ".claude.json"),
+        typeof cache === "string" ? cache : JSON.stringify(cache),
+      );
+      const r = run(
+        "model-ladder-gate.js",
+        {
+          tool_name: "Agent",
+          tool_input: {
+            subagent_type: "planner",
+            description: "plan the batch",
+          },
+        },
+        { ...NONE, HOME: home, CLAUDE_MODEL_AVAILABILITY: "" },
+      );
+      assert.match(
+        ctx(r) + denial(r),
+        new RegExp(`that is model: "${model}"`),
+        JSON.stringify(cache),
+      );
     }
   });
-
 });

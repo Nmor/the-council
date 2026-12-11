@@ -52,6 +52,10 @@ Everywhere else the ceiling is Opus (quality-critical review) or Sonnet
 
 ## Hard rule: an unavailable rung falls UP, never down
 
+Haiku's effort floor is **medium** for every role, including lookups, documentation
+and fallback spawns. Explicit low-effort Haiku spawns are refused. Higher effort
+remains available; difficult work still takes its role's more capable model.
+
 Availability filters the ladder at spawn. A rung that is *listed* but fails at
 run time (overloaded, timed out, rate-limited, refused with no fallback) is a
 different case: the next attempt takes the **next more capable rung that is

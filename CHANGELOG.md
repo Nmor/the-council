@@ -2,6 +2,12 @@
 
 All notable changes to **The Council** are documented in this file.
 
+## 2026-12-12 — Haiku effort floor
+
+- Searches and documentation use Haiku at medium effort or higher. Agent defaults,
+  model settings and fallback instructions agree; the spawn hook refuses explicit
+  low-effort Haiku requests, including requests using full model IDs.
+
 ## 2026-11-23 — Complete outcomes and batch verification
 
 - Claude, Codex and other agents finish complete user outcomes, commit promptly,

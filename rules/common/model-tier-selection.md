@@ -8,4 +8,7 @@ risk work. Do not spawn agents just to distribute work among model tiers. Do not
 known exhausted tier. Model changes require an available supported mechanism, not claims that a hook
 can switch the session.
 
+Haiku always uses at least medium effort, including searches, documentation and fallback
+spawns. Do not trade this floor for fewer tokens; use a stronger model when needed.
+
 [Reference](../../rules-library/council-detail/model-tier-selection.md).

@@ -20,9 +20,8 @@ const LADDERS = new Map(
   }),
 );
 
-// The effort each ladder's work runs at (Anthropic's guidance: low for lookups and simple subagents, high as the
-// quality-to-tokens sweet spot, xhigh where correctness outweighs cost, Fable 5.2 starting at high). The agent files
-// declare the same value in their frontmatter, so it applies with no step at spawn time; built-in spawns are told it.
+// Medium is the quality floor for Haiku, including lookups and documentation. Agent files declare the same effort
+// in frontmatter so it applies without a spawn-time override; built-in spawns are told it.
 const EFFORT = new Map(
   Object.entries({
     "strategic-deep-reasoning": "high",
@@ -31,8 +30,8 @@ const EFFORT = new Map(
     "standard-review": "high",
     "general-task": "medium",
     "mechanical-build-fix": "medium",
-    "search-explore": "low",
-    "doc-codemap": "low",
+    "search-explore": "medium",
+    "doc-codemap": "medium",
   }),
 );
 

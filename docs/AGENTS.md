@@ -44,7 +44,7 @@ column below is each agent's default for a direct spawn (its ladder floor):
   ethics (quality + broad coverage)
 - **sonnet** — mechanical build/compile fixes, narrow-scope reviewers,
   verification-loop agents
-- **haiku** — mechanical doc work (codemaps, README maintenance)
+- **haiku** — mechanical doc work (codemaps, README maintenance), at medium effort or higher
 
 ## Agents by Council Division
 
