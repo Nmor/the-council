@@ -52,6 +52,9 @@ The 100K target leaves little working space when static instructions, tool defin
 and the compaction buffer are substantial. It no longer asks for manual compaction
 after a fixed number of edits. Native auto-compaction stays enabled.
 See [Claude's model and compaction configuration](https://code.claude.com/docs/en/model-config#context-window-and-auto-compaction).
+Before each compaction the Council's brief tells the summary what to keep (the owner's words, the active
+task, decisions, state, unresolved errors) and what to drop (anything that can be re-read), and session hooks
+say when to start fresh or compact; see [session hygiene](../rules-library/council-detail/session-hygiene.md).
 
 The Artifact publishing tool is off by default (`enableArtifact: false`); its large
 tool definition is unnecessary for ordinary repository work. Existing explicit

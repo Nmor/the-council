@@ -336,7 +336,8 @@ class ContextTests(unittest.TestCase):
         context.apply(self.home, 'claude')
         groups = json.loads((self.home / 'settings.json').read_text(encoding="utf-8"))['hooks']['UserPromptSubmit']
         commands = [h['command'] for g in groups for h in g['hooks']]
-        self.assertEqual(commands, ['python3 "$HOME/.claude/hooks/improve-prompt.py"'])
+        self.assertEqual(commands, ['node "$HOME/.claude/scripts/hooks/session-hygiene.js"',
+                                    'python3 "$HOME/.claude/hooks/improve-prompt.py"'])
 
     def test_lifecycle_upgrade_preserves_personal_hooks_and_removes_payload_echo(self):
         hooks = self.settings['hooks']

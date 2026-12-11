@@ -112,6 +112,11 @@
             "type": "command",
             "command": "node \"$HOME/.claude/scripts/hooks/post-compact-memory-reload.js\"",
             "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/scripts/hooks/session-hygiene.js\"",
+            "timeout": 5
           }
         ]
       }
@@ -253,6 +258,11 @@
             "type": "command",
             "command": "python3 \"$HOME/.claude/hooks/improve-prompt.py\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/scripts/hooks/session-hygiene.js\"",
+            "timeout": 5
           }
         ]
       }
@@ -263,6 +273,18 @@
           {
             "type": "command",
             "command": "node \"$HOME/.claude/scripts/hooks/model-exhaustion-marker.js\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "idle_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$HOME/.claude/scripts/hooks/session-hygiene.js\"",
             "timeout": 5
           }
         ]
@@ -328,6 +350,9 @@
     },
     "claude-opus-5-5": {
       "effortLevel": "xhigh"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
     },
     "claude-fable-5": {
       "effortLevel": "medium"
