@@ -55,6 +55,12 @@ unrelated projects do not inherit another project's plan. Rerun the command to
 change a mapping. Read and update that same plan for cross-agent handoffs, including
 worktree, commits, evidence, pending checks and the next executable action.
 
+For sessions opened at a shared workspace directory, a manually registered entry
+may include `"scope": "exact"`. It selects that directory's existing plan without
+assigning the same plan to unregistered child projects. Normal project entries
+default to `"scope": "tree"`; register each project's root separately. Unknown
+scope values are configuration errors. Preserve the registry's other entries.
+
 ## Native compatibility contract
 
 This section governs how imported Council references are used in Codex. Higher
@@ -76,20 +82,20 @@ makes its guidance accessible; it does not make every source command executable.
 Historical Claude runtime paths, including example plan paths, remain examples.
 Resolve the current authoritative plan from user context and the project mapping.
 
-| Source capability | Codex adaptation |
-| --- | --- |
-| Council workflow and Floor | Concise managed `AGENTS.md` block; complete rules available on demand |
-| 134 source skills | Full source/reference trees in the catalog; `council-*` entrypoints in full profile |
-| 33 command workflows | Catalog routes; full profile adds `council-command-*` entrypoints |
-| 39 specialist agents | Native TOML roles with embedded guidance and inherited parent model |
-| Claude `paths:` activation | Explicit skill/catalog selection; no claim of automatic file-trigger loading |
-| Model ladder/exhaustion | No Claude model overrides or exhaustion hook emulation |
-| PreToolUse | Native command advisories and supported patch checks for an existing plan |
-| PostToolUse | Completion-aware command feedback plus incremental Go blank-assignment checks; invocation is never passing-test evidence |
-| SessionStart, PreCompact, Stop | Project-scoped plan and handoff reminders; no Claude transcript parsing |
-| Formatting, typechecking, research/intake/coverage markers | Manual task checks; Claude hook scripts are not registered |
-| TaskCompleted, PreModelSwitch, PermissionDenied, failure hooks | Not registered; no unsupported-event parity claim |
-| Session learning/transcript audits | Not automatically ported; keep durable evidence in the existing plan |
+| Source capability                                              | Codex adaptation                                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Council workflow and Floor                                     | Concise managed `AGENTS.md` block; complete rules available on demand                                                    |
+| 134 source skills                                              | Full source/reference trees in the catalog; `council-*` entrypoints in full profile                                      |
+| 33 command workflows                                           | Catalog routes; full profile adds `council-command-*` entrypoints                                                        |
+| 39 specialist agents                                           | Native TOML roles with embedded guidance and inherited parent model                                                      |
+| Claude `paths:` activation                                     | Explicit skill/catalog selection; no claim of automatic file-trigger loading                                             |
+| Model ladder/exhaustion                                        | No Claude model overrides or exhaustion hook emulation                                                                   |
+| PreToolUse                                                     | Native command advisories and supported patch checks for an existing plan                                                |
+| PostToolUse                                                    | Completion-aware command feedback plus incremental Go blank-assignment checks; invocation is never passing-test evidence |
+| SessionStart, PreCompact, Stop                                 | Project-scoped plan and handoff reminders; no Claude transcript parsing                                                  |
+| Formatting, typechecking, research/intake/coverage markers     | Manual task checks; Claude hook scripts are not registered                                                               |
+| TaskCompleted, PreModelSwitch, PermissionDenied, failure hooks | Not registered; no unsupported-event parity claim                                                                        |
+| Session learning/transcript audits                             | Not automatically ported; keep durable evidence in the existing plan                                                     |
 
 Hooks are supplemental checks, not a security boundary or a shell parser. Hosted
 web tools and some specialized tool paths may not emit these events. Arbitrary shell

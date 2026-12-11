@@ -65,6 +65,21 @@ class HookTests(unittest.TestCase):
         self.assertIn("Council default mode is ON for every request", context_text)
         self.assertEqual(self.plan.read_text(encoding="utf-8"), "Existing requirements\n")
 
+    def test_exact_workspace_mapping_does_not_claim_unregistered_children(self):
+        self.register([{"root": str(self.home), "plan": str(self.plan), "scope": "exact"},
+                       {"root": str(self.root), "plan": str(self.plan)}])
+        self.assertEqual(hooks.project_plan(self.home, self.home), self.plan)
+        self.assertEqual(hooks.project_plan(self.home, self.root / "src"), self.plan)
+        self.assertIsNone(hooks.project_plan(self.home, self.home / "another-project"))
+        response = hooks.dispatch({**self.event("SessionStart"), "cwd": str(self.home)}, self.home)
+        self.assertIn(str(self.plan), response["hookSpecificOutput"]["additionalContext"])
+        self.assertNotIn("No plan is registered", response["hookSpecificOutput"]["additionalContext"])
+
+    def test_unknown_project_scope_is_a_configuration_error(self):
+        self.register([{"root": str(self.root), "plan": str(self.plan), "scope": "all"}])
+        with self.assertRaisesRegex(ValueError, "scope must be tree or exact"):
+            hooks.project_plan(self.home, self.root)
+
     def test_patch_parser_preserves_multiple_operations_and_content(self):
         patch = "*** Begin Patch\n*** Add File: src/a.py\n+print(1)\n*** Update File: src/b.py\n*** Move to: src/c.py\n-old\n+new\n*** Delete File: src/d.py\n*** End Patch"
         operations = hooks.patch_operations(patch)
