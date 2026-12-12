@@ -51,8 +51,8 @@ def managed_path(name: str) -> bool:
                 and parts[1].startswith('council-') and parts[1].endswith('.toml')))
 
 
-def safe_target(home: Path, name: str) -> Path:
-    if not managed_path(name):
+def safe_target(home: Path, name: str, *, config=False) -> Path:
+    if not (managed_path(name) or (config and name == 'config.toml')):
         raise ValueError(f'Unexpected managed path: {name}')
     target = home / name
     for parent in (target, *target.parents):
@@ -492,7 +492,8 @@ def transact(home: Path, changes: dict[str, bytes | None]) -> None:
     created_dirs = []
     try:
         for name, content in changes.items():
-            path = safe_target(home, name)
+            # Config joins rollback without becoming a manifest-owned payload file.
+            path = safe_target(home, name, config=True)
             default_mode = 0o600 if name in (MANIFEST, 'config.toml') else 0o644
             snapshots[name] = (read_optional(path), path.stat().st_mode & 0o777 if path.exists() else default_mode)
             missing = []
