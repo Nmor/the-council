@@ -1,17 +1,13 @@
-"""What the Council tunes in Codex, automatically, on whatever plan the owner has.
+"""Tune Codex without replacing owner choices.
 
-- The model: Codex caches the account's own model list (models_cache.json), ranked by OpenAI with its go-to model
-  first. Where the owner set no `model`, the Council sets the first-listed one, so sessions and every role (which
-  inherit it) run on the account's best model; each install refreshes it. Plans differ, so no name is shipped.
-- The effort: roles use light, everyday, deep (general review), security (security and regulated review) or
-  strategic (architecture, planning and strategy) weights. Each sets reasoning effort, stepped down
-  to the highest level the model offers. The shared agent files state a role's weight in Claude Code's `model:`
-  field, so WEIGHT_BY_DECLARED is the one place Codex reads those names; a role stating none takes it from its kind.
-- council-models.toml, optional, picks other models from the account's list per weight; its deep pick also becomes
-  `/review`'s model.
-- Codex compacts after a reply once the context is 80% full, so an idle thread doesn't make the next turn re-read all
-  of it. The Council's lines go at the top of config.toml only where the owner set none, and come out on uninstall
-  only while they are still the Council's.
+Use the account's first-listed model when none is pinned; roles inherit that model
+and select supported effort by weight. Optional council-models.toml overrides each
+weight; its deep model also serves /review. Claude model declarations map to these
+weights through WEIGHT_BY_DECLARED.
+
+Generated top-level settings include 80% post-turn compaction. Exact-value receipts
+allow refresh and uninstall to remove unchanged generated lines while preserving
+owner edits. Account model availability is read from models_cache.json.
 """
 from __future__ import annotations
 
