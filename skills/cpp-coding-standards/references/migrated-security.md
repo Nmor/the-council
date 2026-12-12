@@ -153,8 +153,10 @@ if (!f) {
 }
 ```
 
-This portable example assumes the directory tree cannot change between canonicalization
-and opening. Symlinks resolving outside the base are rejected. In a filesystem an
+This example requires a filesystem library that resolves symlinks during
+canonicalization (including MSVC on Windows; older MinGW libraries do not).
+The directory tree must not change between canonicalization and opening.
+Symlinks resolving outside the base are rejected. In a filesystem an
 attacker can mutate, use descriptor-relative opening with an OS containment primitive
 (for example Linux `openat2` with `RESOLVE_BENEATH` / appropriate symlink restrictions),
 and check its errors. Canonicalization alone does not prevent a symlink-swap race.
