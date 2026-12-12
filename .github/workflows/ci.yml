@@ -225,7 +225,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: cmd
         env:
-          COUNCIL_REQUIRE_LANGUAGE_TOOLS: "1"
+          COUNCIL_REQUIRE_CPP_TOOL: "1"
         run: |
           @echo off
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_INSTALL=%%i"

@@ -32,7 +32,9 @@ class LanguageFilesTests(unittest.TestCase):
     def tool(self, name: str) -> str:
         result = shutil.which(name)
         if not result:
-            if os.environ.get("COUNCIL_REQUIRE_LANGUAGE_TOOLS") == "1":
+            if (os.environ.get("COUNCIL_REQUIRE_LANGUAGE_TOOLS") == "1"
+                    or (name in {"cl", "clang++", "g++"}
+                        and os.environ.get("COUNCIL_REQUIRE_CPP_TOOL") == "1")):
                 self.fail(f"Required compiler unavailable: {name}")
             self.skipTest(f"Compiler unavailable: {name}")
         assert result is not None
@@ -235,7 +237,9 @@ enum FixtureError: Error { case invariant }
         )
         compiler = tools / "typescript/bin/tsc"
         if not compiler.is_file():
-            if os.environ.get("COUNCIL_REQUIRE_LANGUAGE_TOOLS") == "1":
+            if (os.environ.get("COUNCIL_REQUIRE_LANGUAGE_TOOLS") == "1"
+                    or (name in {"cl", "clang++", "g++"}
+                        and os.environ.get("COUNCIL_REQUIRE_CPP_TOOL") == "1")):
                 self.fail("Required TypeScript compiler fixture unavailable")
             self.skipTest("TypeScript compiler fixture unavailable")
         prefix = """
