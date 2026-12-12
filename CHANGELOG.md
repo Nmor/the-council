@@ -4,6 +4,9 @@ All notable changes to **The Council** are documented in this file.
 
 ## 2026-12-12 — Model effort routing
 
+- The Node preflight allows bounded startup time on busy Windows machines and
+  reports a timeout before changing any installed files.
+
 - Windows C++ guidance checks use MSVC's matching compiler and standard library,
   including real symlink rejection, strict warnings and the containment negative control.
   The Windows job requires its language tools rather than skipping these checks.

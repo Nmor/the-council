@@ -43,6 +43,15 @@ class InstallTests(unittest.TestCase):
                 self.install()
         self.assertEqual(snapshot(self.home), self.before)
 
+    def test_node_preflight_timeout_preserves_home(self):
+        with patch.object(installer.shutil, 'which', return_value='node-test'), \
+                patch.object(installer.subprocess, 'check_output',
+                             side_effect=subprocess.TimeoutExpired(['node-test', '--version'], 30)) as probe:
+            with self.assertRaisesRegex(ValueError, 'timed out after 30 seconds'):
+                self.install()
+        probe.assert_called_once_with(['node-test', '--version'], text=True, timeout=30)
+        self.assertEqual(snapshot(self.home), self.before)
+
     def test_install_reinstall_and_uninstall_preserve_personal_files(self):
         first = self.install()
         self.assertGreater(first['files'], 300)

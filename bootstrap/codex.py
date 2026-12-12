@@ -522,7 +522,10 @@ def install(home: Path, source: Path, projects=(), plan=None, dry_run=False, ski
     node = shutil.which('node')
     if node is None:
         raise ValueError('Node.js 18+ is required for the native Go mutation guard; install Node before installing Council')
-    version = subprocess.check_output([node, '--version'], text=True, timeout=5).strip()
+    try:
+        version = subprocess.check_output([node, '--version'], text=True, timeout=30).strip()
+    except subprocess.TimeoutExpired as error:
+        raise ValueError('Node.js version check timed out after 30 seconds; check Node and retry') from error
     if not re.fullmatch(r'v\d+\.\d+\.\d+', version) or int(version[1:].split('.')[0]) < 18:
         raise ValueError('Node.js 18+ is required for the native Go mutation guard')
     manifest = load_manifest(home)
