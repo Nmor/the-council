@@ -146,10 +146,10 @@ def without_council_lines(config: bytes | None) -> bytes | None:
     kept_lines = []
     for line in prefix.splitlines(keepends=True):
         assignment, comment = line.rsplit('  # The Council: ', 1)
-        receipt = re.search(r' \[sha256=([0-9a-f]{64})\]\n\Z', comment)
+        receipt = re.search(r' \[sha256=([0-9a-f]{64})\]\r?\n\Z', comment)
         owned = receipt is not None and receipt.group(1) == hashlib.sha256(assignment.encode('utf-8')).hexdigest()
         # Only this exact legacy value is known. Unreceipted model choices may have been edited by the owner.
-        if not owned and line != LEGACY_COMPACT_LINE:
+        if not owned and line.replace('\r\n', '\n') != LEGACY_COMPACT_LINE:
             kept_lines.append(line)
     kept = ''.join(kept_lines) + text[len(prefix):]
     return kept.encode('utf-8') if kept != text else None

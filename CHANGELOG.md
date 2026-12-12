@@ -4,6 +4,9 @@ All notable changes to **The Council** are documented in this file.
 
 ## 2026-12-12 — Model effort routing
 
+- Codex refresh and removal recognize generated settings with Windows line endings
+  while preserving owner-edited values and remaining configuration bytes.
+
 - Bootstrap and code-graph checks consume matched pipeline input completely,
   avoiding SIGPIPE failures under `pipefail` with larger inventories.
 

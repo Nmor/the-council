@@ -176,13 +176,14 @@ class ChoiceTests(unittest.TestCase):
                          ('big-one', 'high', 'xhigh'))
         # An owner's own model stays, and the efforts follow what it offers.
         (self.home / 'config.toml').write_text('model = "small-one"\n')
+        owner_bytes = (self.home / 'config.toml').read_bytes()
         config = tomllib.loads(tuning.tuned_config(self.home).decode())
         self.assertEqual((config['model'], config['model_reasoning_effort'], config['plan_mode_reasoning_effort']),
                          ('small-one', 'medium', 'medium'))
         # Reinstalling replaces the Council's lines instead of stacking them, and uninstall takes them all out.
         (self.home / 'config.toml').write_bytes(tuning.tuned_config(self.home))
         self.assertIsNone(tuning.tuned_config(self.home))
-        self.assertEqual(tuning.untuned_config(self.home), b'model = "small-one"\n')
+        self.assertEqual(tuning.untuned_config(self.home), owner_bytes)
 
     def test_bad_picks_stop_the_install(self):
         for text, reason in (('[deep]\nmodel = "not-on-this-plan"\n', 'model list'),
@@ -329,6 +330,24 @@ class ConfigTests(unittest.TestCase):
         self.config.write_text(tuning.LEGACY_COMPACT_LINE)
         self.assertEqual(tuning.untuned_config(self.home), b'')
         self.assertEqual(tuning.tuned_config(self.home), tuning.COMPACT_LINE.encode())
+
+    def test_windows_newlines_remove_only_unchanged_generated_values(self):
+        for ending in ('\n', '\r\n'):
+            with self.subTest(ending=repr(ending)):
+                generated = tuning._config_line('model', 'retired', 'account model').replace('\n', ending)
+                owner = ('# owner comment\n[table]\nmodel = "kept"\n').replace('\n', ending).encode()
+                self.config.write_bytes(generated.encode() + owner)
+                self.assertEqual(tuning.untuned_config(self.home), owner)
+                refreshed = tuning.tuned_config(self.home)
+                self.assertIsNotNone(refreshed)
+                self.assertEqual(tomllib.loads(refreshed.decode())['table']['model'], 'kept')
+                self.assertTrue(refreshed.endswith(owner))
+                edited = generated.replace('"retired"', '"owner"').encode() + owner
+                self.config.write_bytes(edited)
+                self.assertIsNone(tuning.untuned_config(self.home))
+                self.config.write_bytes(tuning.LEGACY_COMPACT_LINE.replace('\n', ending).encode())
+                self.assertEqual(tuning.untuned_config(self.home), b'')
+                self.assertEqual(tuning.tuned_config(self.home), tuning.COMPACT_LINE.encode())
 
     def test_uninstall_preserves_council_like_comments_inside_tables(self):
         content = '[table]\n' + tuning._config_line('model', 'mine', 'not a top-level Council default')
