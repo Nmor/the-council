@@ -403,7 +403,7 @@ detect_ides() {
   # We detect by the canonical .app location and the embedded binary
   # path.
   if [ "$(uname -s)" = "Darwin" ]; then
-    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep -q '^vscode$'; then
+    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep '^vscode$' >/dev/null; then
       for app in "/Applications/Visual Studio Code.app" \
                  "/Applications/Visual Studio Code - Insiders.app" \
                  "/Applications/Visual Studio Code 3.app" \
@@ -413,14 +413,14 @@ detect_ides() {
         fi
       done
     fi
-    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep -q '^cursor$'; then
+    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep '^cursor$' >/dev/null; then
       for app in "/Applications/Cursor.app" "${HOME}/Applications/Cursor.app"; do
         if [ -d "${app}" ]; then
           found+=("cursor"); break
         fi
       done
     fi
-    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep -q '^windsurf$'; then
+    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep '^windsurf$' >/dev/null; then
       for app in "/Applications/Windsurf.app" "${HOME}/Applications/Windsurf.app"; do
         if [ -d "${app}" ]; then
           found+=("windsurf"); break
@@ -433,7 +433,7 @@ detect_ides() {
   # but don't add binaries to PATH by default. We probe the
   # canonical install paths.
   if [ "$(uname -s)" = "Linux" ]; then
-    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep -q '^vscode$'; then
+    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep '^vscode$' >/dev/null; then
       for d in /usr/share/code /snap/code/current /var/lib/flatpak/app/com.visualstudio.code \
                "${HOME}/.local/share/flatpak/app/com.visualstudio.code" /opt/visual-studio-code; do
         if [ -d "${d}" ]; then
@@ -441,7 +441,7 @@ detect_ides() {
         fi
       done
     fi
-    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep -q '^cursor$'; then
+    if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep '^cursor$' >/dev/null; then
       for d in /usr/share/cursor /opt/cursor "${HOME}/.local/share/applications/cursor.desktop"; do
         if [ -e "${d}" ]; then
           found+=("cursor"); break
@@ -465,7 +465,7 @@ detect_ides() {
     fi
   done
 
-  if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep -q '^jetbrains$'; then
+  if ! printf '%s\n' "${found[@]+"${found[@]}"}" | grep '^jetbrains$' >/dev/null; then
     local -a candidate_dirs=(
       "/Applications"
       "${HOME}/.local/share/JetBrains/Toolbox/apps"
