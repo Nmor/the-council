@@ -4,6 +4,9 @@ All notable changes to **The Council** are documented in this file.
 
 ## 2026-12-12 — Model effort routing
 
+- Windows C++ guidance checks use MinGW's matching compiler and standard library,
+  retaining strict warnings and the containment negative control.
+
 - Codex refresh and removal recognize generated settings with Windows line endings
   while preserving owner-edited values and remaining configuration bytes.
 

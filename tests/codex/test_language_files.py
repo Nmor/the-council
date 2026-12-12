@@ -44,7 +44,8 @@ class LanguageFilesTests(unittest.TestCase):
         return result.stdout
 
     def test_cpp_containment_and_insecure_negative_control(self) -> None:
-        compiler = self.tool("clang++")
+        # Use MinGW's matched compiler/STL on Windows; bundled Clang can lag MSVC.
+        compiler = self.tool("g++" if os.name == "nt" else "clang++")
         snippet = next(
             value
             for value in fenced("rules-library/cpp/security.md", "cpp")
@@ -79,7 +80,8 @@ int main(int argc, char* argv[]) {
     } catch (const std::exception&) { return 1; }
 }
 """.replace('<< "\n"', '<< "\\n"')
-            source, binary = directory / "containment.cpp", directory / "containment"
+            source = directory / "containment.cpp"
+            binary = directory / ("containment.exe" if os.name == "nt" else "containment")
             self.assertGreater(source.write_text(prefix + snippet + suffix, encoding="utf-8"), 0)
             self.successful(
                 [
