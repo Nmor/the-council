@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 
 import tomllib
 
-# Support both script and path-based loading.
+# Support path-based loading.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import codex_tuning as tuning  # noqa: E402
 
@@ -173,7 +173,7 @@ def render(text: str, home: Path) -> str:
 
 
 def adapt_reference(text: str, home: Path) -> str:
-    # Adapt guidance paths, preserving runtime/examples.
+    # Adapt guidance paths; retain examples.
     def replace(match):
         name = match.group(1)
         if name.startswith('rules/') and not (SOURCE / name).exists():
@@ -254,7 +254,7 @@ def reconcile_manifest(home: Path, manifest: dict, source: Path) -> dict:
             relative = name[len('council/resources/'):]
             upstream = source / relative
             if upstream.is_file() and content == upstream.read_bytes():
-                entry['sha256'] = digest(content)  # identical to source: stays managed
+                entry['sha256'] = digest(content)  # source-identical: managed
             elif digest(content) != entry['sha256'] or not upstream.is_file():
                 records[name] = local_record(content)
         elif name in ('council/catalog.md', 'AGENTS.md', 'hooks.json', 'council/projects.json'):
@@ -288,7 +288,7 @@ def reconcile_manifest(home: Path, manifest: dict, source: Path) -> dict:
             raise ValueError('Reversed Council AGENTS markers')
         entry = records.get('AGENTS.md')
         if entry is None or entry.get('local') or agents_changed:
-            # Restore outside instructions on uninstall; keep upgrades possible.
+            # Restore owner instructions on uninstall.
             head = agents[:begin].strip(b'\n')
             tail = agents[end + len(END.encode()):].strip(b'\n')
             pieces = [piece for piece in (head, tail) if piece]
@@ -341,7 +341,7 @@ def adopt_native(home: Path, source: Path, name: str, content: bytes, expected: 
         expected_role = tomllib.loads(agent_toml('council-' + slug, description, body, home).decode('utf-8'))
         current = set(dict(tuning.role_settings(slug, text, home)))
         prior_description = parsed.get('description')
-        # Legacy roles may add only this installer's settings.
+        # Legacy roles add only managed settings.
         if (not metadata_name or not set(expected_role) <= set(parsed) <= set(expected_role) | current
                 or parsed.get('name') != expected_role['name']
                 or parsed.get('developer_instructions') != expected_role['developer_instructions']
@@ -489,7 +489,7 @@ def transact(home: Path, changes: dict[str, bytes | None]) -> None:
     created_dirs = []
     try:
         for name, content in changes.items():
-            # Config rolls back but stays outside payload ownership.
+            # Roll config back without owning it.
             path = safe_target(home, name, config=True)
             default_mode = 0o600 if name in (MANIFEST, 'config.toml') else 0o644
             snapshots[name] = (read_optional(path), path.stat().st_mode & 0o777 if path.exists() else default_mode)
