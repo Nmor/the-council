@@ -341,7 +341,7 @@ def adopt_native(home: Path, source: Path, name: str, content: bytes, expected: 
         expected_role = tomllib.loads(agent_toml('council-' + slug, description, body, home).decode('utf-8'))
         current = set(dict(tuning.role_settings(slug, text, home)))
         prior_description = parsed.get('description')
-        # Legacy roles add only managed settings.
+        # Managed legacy settings.
         if (not metadata_name or not set(expected_role) <= set(parsed) <= set(expected_role) | current
                 or parsed.get('name') != expected_role['name']
                 or parsed.get('developer_instructions') != expected_role['developer_instructions']
@@ -489,7 +489,7 @@ def transact(home: Path, changes: dict[str, bytes | None]) -> None:
     created_dirs = []
     try:
         for name, content in changes.items():
-            # Roll config back without owning it.
+            # Config is not owned.
             path = safe_target(home, name, config=True)
             default_mode = 0o600 if name in (MANIFEST, 'config.toml') else 0o644
             snapshots[name] = (read_optional(path), path.stat().st_mode & 0o777 if path.exists() else default_mode)
