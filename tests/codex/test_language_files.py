@@ -44,8 +44,8 @@ class LanguageFilesTests(unittest.TestCase):
         return result.stdout
 
     def test_cpp_containment_and_insecure_negative_control(self) -> None:
-        # Use MinGW's matched compiler/STL on Windows; bundled Clang can lag MSVC.
-        compiler = self.tool("g++" if os.name == "nt" else "clang++")
+        # MSVC resolves Windows symlinks; older MinGW libraries do not.
+        compiler = self.tool("cl" if os.name == "nt" else "clang++")
         snippet = next(
             value
             for value in fenced("rules-library/cpp/security.md", "cpp")
@@ -83,19 +83,14 @@ int main(int argc, char* argv[]) {
             source = directory / "containment.cpp"
             binary = directory / ("containment.exe" if os.name == "nt" else "containment")
             self.assertGreater(source.write_text(prefix + snippet + suffix, encoding="utf-8"), 0)
-            self.successful(
-                [
-                    compiler,
-                    "-std=c++20",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(binary),
-                ],
-                directory,
+            compile_arguments = (
+                [compiler, "/nologo", "/std:c++20", "/EHsc", "/W4", "/WX",
+                 str(source), f"/Fe:{binary}"]
+                if os.name == "nt"
+                else [compiler, "-std=c++20", "-Wall", "-Wextra", "-Werror",
+                      str(source), "-o", str(binary)]
             )
+            self.successful(compile_arguments, directory)
             self.assertEqual(
                 self.successful([str(binary), str(base), "allowed"], directory),
                 "inside\n",
@@ -125,19 +120,7 @@ if (!f) throw std::runtime_error("open failed");
                 , encoding="utf-8"),
                 0,
             )
-            self.successful(
-                [
-                    compiler,
-                    "-std=c++20",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(binary),
-                ],
-                directory,
-            )
+            self.successful(compile_arguments, directory)
             result = execute(
                 [str(binary), str(base), "../vault-sibling/outside"], directory
             )

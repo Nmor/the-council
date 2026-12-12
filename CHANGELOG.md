@@ -4,8 +4,9 @@ All notable changes to **The Council** are documented in this file.
 
 ## 2026-12-12 — Model effort routing
 
-- Windows C++ guidance checks use MinGW's matching compiler and standard library,
-  retaining strict warnings and the containment negative control.
+- Windows C++ guidance checks use MSVC's matching compiler and standard library,
+  including real symlink rejection, strict warnings and the containment negative control.
+  The Windows job requires its language tools rather than skipping these checks.
 
 - Codex refresh and removal recognize generated settings with Windows line endings
   while preserving owner-edited values and remaining configuration bytes.

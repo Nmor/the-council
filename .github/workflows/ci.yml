@@ -219,7 +219,20 @@ jobs:
       - name: Verify Python requirement
         run: python -c "import sys; assert sys.version_info >= (3, 11), sys.version"
       - name: Test native Codex installer and hooks
+        if: runner.os != 'Windows'
         run: python -m unittest discover -s tests/codex -v
+      - name: Test native Codex installer and hooks with MSVC
+        if: runner.os == 'Windows'
+        shell: cmd
+        env:
+          COUNCIL_REQUIRE_LANGUAGE_TOOLS: "1"
+        run: |
+          @echo off
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_INSTALL=%%i"
+          if not defined VS_INSTALL exit /b 1
+          call "%VS_INSTALL%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          python -m unittest discover -s tests/codex -v
 
   context-budget:
     name: Context budget and Claude hooks
