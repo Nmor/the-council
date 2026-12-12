@@ -5,6 +5,27 @@ Choose your runtime below. The shell/PowerShell installers configure Claude Code
 the IDE section identifies shared editor templates and runtime-specific integration.
 For Codex lifecycle, updates and removal, use [the native Codex guide](docs/CODEX.md).
 
+## Delivery workflow and existing memories
+
+All agents follow the [complete-outcome contract](rules-library/council-detail/delivery-batches.md):
+commit, self-review committed work, verify the integrated batch, and publish only
+with authorization. Another coding agent's approval is optional unless explicitly
+required. Upgrades must retain personal configuration and historical evidence.
+
+After installing updated guidance, reconcile existing operating memories:
+
+```bash
+node scripts/reconcile-delivery-memory.js
+node scripts/reconcile-delivery-memory.js --apply
+```
+
+The first command previews the count. The second backs up original text privately
+and adds an idempotent current-policy block to project memory indexes and known
+review-policy memories. It preserves YAML metadata, plans and historical results.
+Use `--memory-dir <path>` for a project's shared memory outside Claude's default
+`projects/*/memory/` directories. This does not install an unconfigured agent;
+Claude/Codex installers and shared Council guidance cover their respective surfaces.
+
 ## Codex installation
 
 For Codex CLI or IDE environments, use the separate native installer:

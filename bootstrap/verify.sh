@@ -75,9 +75,10 @@ LIBRARY_LANG_DIRS=$(find "${PREFIX}/rules-library" -maxdepth 1 -mindepth 1 -type
 LIBRARY_TOTAL=$(find "${PREFIX}/rules-library" -name '*.md' 2>/dev/null | wc -l | tr -d ' ')
 SKILLS=$(find "${PREFIX}/skills" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')
 SKILLS_WITH_PATHS=0
+# Consume grep input fully so pipefail does not mistake SIGPIPE for a failed match.
 for s in "${PREFIX}"/skills/*/SKILL.md; do
   [ -f "${s}" ] || continue
-  head -40 "${s}" | grep -qE '^paths:' && SKILLS_WITH_PATHS=$((SKILLS_WITH_PATHS + 1))
+  head -40 "${s}" | grep -E '^paths:' >/dev/null && SKILLS_WITH_PATHS=$((SKILLS_WITH_PATHS + 1))
 done
 AGENTS=$(find "${PREFIX}/agents" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d ' ')
 COMMANDS=$(find "${PREFIX}/commands" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d ' ')
@@ -99,9 +100,9 @@ printf '\n== Phase C: Agent frontmatter sanity ==\n'
 BAD_AGENTS=0
 for f in "${PREFIX}"/agents/*.md; do
   [ -f "${f}" ] || continue
-  if ! head -10 "${f}" | grep -qE '^name:' || \
-     ! head -10 "${f}" | grep -qE '^description:' || \
-     ! head -10 "${f}" | grep -qE '^model:'; then
+  if ! head -10 "${f}" | grep -E '^name:' >/dev/null || \
+     ! head -10 "${f}" | grep -E '^description:' >/dev/null || \
+     ! head -10 "${f}" | grep -E '^model:' >/dev/null; then
     BAD_AGENTS=$((BAD_AGENTS + 1))
     [ "${VERBOSE}" = true ] && echo "    bad: ${f}"
   fi

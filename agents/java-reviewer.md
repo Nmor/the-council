@@ -3,6 +3,7 @@ name: java-reviewer
 description: Java + Kotlin + Spring Boot code review specialist. Use for all Java / Kotlin code changes. Idiomatic Java 21 LTS / Kotlin 2.x, Spring Boot 3.x, null-safety, error handling, concurrency. Council Division 3 expansion.
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: sonnet
+effort: high
 ---
 
 # Java / Kotlin Reviewer

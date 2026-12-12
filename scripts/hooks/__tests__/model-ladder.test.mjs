@@ -1,14 +1,6 @@
 // Size budget: 10 KB. Check: wc -c; gate: token-budget.mjs --check.
-// Tests for the model-ladder gate — the hook that decides which model a spawn gets.
-//
-// This hook existed for months as a DENY-only gate: it could refuse Fable and never field
-// it, so an install whose availability file listed `fable` and whose model catalog carried
-// `claude-fable-5-1` still never used it. The select half below is the half that was
-// missing, so its tests are the ones that matter most here.
-//
-// Availability is pinned per-test through CLAUDE_MODEL_AVAILABILITY. Reading the machine's
-// real file would make these tests pass or fail according to whose laptop ran them, which is
-// not a test.
+// Pin availability and exhaustion state per test, independent of this machine.
+// Verify both routing and denials: plans with Fable must actually select it.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
@@ -32,20 +24,22 @@ const denial = (r) => {
 };
 
 describe("model-ladder-gate — it can finally FIELD the top model, not only refuse it", () => {
-  test("a strategic architect spawn with no model is told the ladder resolves to fable", () => {
+  test("a strategic spawn that would run on its file's opus is refused with fable and its effort", () => {
+    // Unrefused, it runs on its file's opus and the top rung is unused.
     const r = spawn({
       subagent_type: "architect",
       description: "design the migration strategy",
-      prompt:
-        "novel greenfield architecture; name the trade-offs and the blast radius",
     });
     assert.equal(r.code, 0);
-    assert.match(
-      ctx(r),
-      /fable/,
-      "the whole point of the ladder is that this says fable",
+    assert.match(denial(r), /strategic-deep-reasoning/);
+    assert.match(denial(r), /Re-spawn with model: "fable", effort: "high"/);
+    // advise keeps it a suggestion.
+    const advised = spawn(
+      { subagent_type: "architect", description: "design it" },
+      { ...MAX, CLAUDE_MODEL_LADDER: "advise" },
     );
-    assert.match(ctx(r), /strategic-deep-reasoning/);
+    assert.equal(denial(advised), "");
+    assert.match(ctx(advised), /that is model: "fable"/);
   });
 
   test("the same spawn on a plan without fable is told opus, not left silent", () => {
@@ -72,16 +66,25 @@ describe("model-ladder-gate — it can finally FIELD the top model, not only ref
     );
   });
 
-  test("routine architect work is NOT promoted to fable", () => {
-    // The expensive mirror of the original defect: a loose trigger here would field the
-    // priciest model on every rename.
-    const r = spawn({
-      subagent_type: "architect",
-      description: "rename a helper",
-      prompt: "tidy this",
-    });
-    assert.doesNotMatch(ctx(r), /fable/i);
-    assert.match(ctx(r), /deep-review-general/);
+  test("every planning, design and strategy spawn takes the strategic ladder, however plainly worded", () => {
+    // A plan or a design is done once and everything after builds on it; a keyword gate dropped plainly
+    // worded briefs to opus.
+    for (const subagent_type of ["architect", "planner", "strategy-reviewer"]) {
+      const r = spawn({
+        subagent_type,
+        description: "break this feature into tasks",
+        prompt: "the next batch",
+      });
+      assert.match(denial(r), /strategic-deep-reasoning/, subagent_type);
+      assert.match(denial(r), /Re-spawn with model: "fable"/, subagent_type);
+    }
+    // On a plan without fable, the strategy reviewer's own sonnet is raised to the opus it has.
+    assert.match(
+      denial(
+        spawn({ subagent_type: "strategy-reviewer", description: "x" }, PRO),
+      ),
+      /model: "opus"/,
+    );
   });
 
   test("a spawn already on the right rung says nothing at all", () => {
@@ -124,12 +127,15 @@ describe("model-ladder-gate — Fable stays off the security ladder", () => {
       "compliance-reviewer",
       "payments-reviewer",
       "health-reviewer",
+      "education-reviewer",
       "risk-reviewer",
     ]) {
-      assert.ok(
-        denial(spawn({ subagent_type: a, model: "fable" })),
-        `${a} should refuse fable`,
-      );
+      for (const model of ["fable", "fable[1m]", "claude-fable-5-2"]) {
+        assert.ok(
+          denial(spawn({ subagent_type: a, model })),
+          `${a} should refuse ${model}`,
+        );
+      }
     }
   });
 
@@ -141,18 +147,18 @@ describe("model-ladder-gate — Fable stays off the security ladder", () => {
 });
 
 describe("model-ladder-gate — cheap work stays off expensive models", () => {
-  const CHEAP = [
+  // The Council's own agents carry their model in their files: told, never refused.
+  const COUNCIL = [
     ["refactor-cleaner", "sonnet"],
     ["go-build-resolver", "sonnet"],
     ["build-error-resolver", "sonnet"],
-    ["Explore", "haiku"],
-    ["general-purpose", "haiku"],
     ["doc-updater", "haiku"],
   ];
-  for (const [agent, expected] of CHEAP) {
+  for (const [agent, expected] of COUNCIL) {
     test(`${agent} resolves to ${expected}, not the top of the fleet`, () => {
       const r = spawn({ subagent_type: agent, prompt: "do the thing" });
       assert.match(ctx(r), new RegExp(`"${expected}"`));
+      assert.equal(denial(r), "", "its own file sets the model");
       assert.doesNotMatch(
         ctx(r),
         /fable/i,
@@ -234,17 +240,13 @@ describe("model-ladder-gate — strict mode", () => {
     assert.match(denial(r), /Re-spawn/);
   });
 
-  test("strict still leaves cheap work advisory, not blocked", () => {
+  test("strict leaves a Council agent's cheap work advisory: its file names the model", () => {
     const r = spawn(
-      { subagent_type: "Explore", prompt: "find it" },
+      { subagent_type: "build-error-resolver", prompt: "fix the build" },
       { ...MAX, CLAUDE_MODEL_LADDER: "strict" },
     );
-    assert.equal(
-      denial(r),
-      "",
-      "blocking every search spawn would make strict unusable",
-    );
-    assert.match(ctx(r), /"haiku"/);
+    assert.equal(denial(r), "");
+    assert.match(ctx(r), /"sonnet"/);
   });
 });
 

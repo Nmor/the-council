@@ -43,13 +43,23 @@ class InstallTests(unittest.TestCase):
                 self.install()
         self.assertEqual(snapshot(self.home), self.before)
 
+    def test_node_preflight_timeout_preserves_home(self):
+        with patch.object(installer.shutil, 'which', return_value='node-test'), \
+                patch.object(installer.subprocess, 'check_output',
+                             side_effect=subprocess.TimeoutExpired(['node-test', '--version'], 30)) as probe:
+            with self.assertRaisesRegex(ValueError, 'timed out after 30 seconds'):
+                self.install()
+        probe.assert_called_once_with(['node-test', '--version'], text=True, timeout=30)
+        self.assertEqual(snapshot(self.home), self.before)
+
     def test_install_reinstall_and_uninstall_preserve_personal_files(self):
         first = self.install()
         self.assertGreater(first['files'], 300)
         installer.verify(self.home)
         self.assertTrue((self.home / "council/go-discard-mutations.js").is_file())
         installed = snapshot(self.home)
-        self.assertEqual(installed['config.toml'], self.before['config.toml'])
+        # Only the plan-neutral compaction line; no model is named without the owner's council-models.toml.
+        self.assertEqual(installed['config.toml'], installer.tuning.COMPACT_LINE.encode() + self.before['config.toml'])
         self.assertEqual(installed['skills/my-skill/SKILL.md'], b'Personal resource')
         self.assertTrue(installed['AGENTS.md'].startswith(self.before['AGENTS.md']))
         self.install()
@@ -67,6 +77,56 @@ class InstallTests(unittest.TestCase):
         self.assertEqual((self.home / 'hooks.json').stat().st_mode & 0o777, 0o600)
         installer.uninstall(self.home)
         self.assertEqual((self.home / 'hooks.json').stat().st_mode & 0o777, 0o600)
+
+    def test_config_write_failure_rolls_back_the_whole_install(self):
+        real = installer.atomic_write
+        failed = False
+
+        def fail_config_once(path, content, mode=0o644):
+            nonlocal failed
+            if path == self.home / 'config.toml' and not failed:
+                failed = True
+                raise OSError('config write failed')
+            return real(path, content, mode)
+
+        with patch.object(installer, 'atomic_write', side_effect=fail_config_once):
+            with self.assertRaisesRegex(OSError, 'config write failed'):
+                self.install()
+        self.assertTrue(failed)
+        self.assertEqual(snapshot(self.home), self.before)
+
+    def test_config_write_failure_rolls_back_the_whole_uninstall(self):
+        self.install()
+        before = snapshot(self.home)
+        real = installer.atomic_write
+        failed = False
+
+        def fail_config_once(path, content, mode=0o644):
+            nonlocal failed
+            if path == self.home / 'config.toml' and not failed:
+                failed = True
+                raise OSError('config write failed')
+            return real(path, content, mode)
+
+        with patch.object(installer, 'atomic_write', side_effect=fail_config_once):
+            with self.assertRaisesRegex(OSError, 'config write failed'):
+                installer.uninstall(self.home)
+        self.assertTrue(failed)
+        self.assertEqual(snapshot(self.home), before)
+        installer.verify(self.home)
+
+    @unittest.skipIf(__import__('os').name == 'nt', 'POSIX permission bits')
+    def test_new_config_is_private_and_existing_mode_is_preserved(self):
+        config = self.home / 'config.toml'
+        config.chmod(0o640)
+        self.install()
+        self.assertEqual(config.stat().st_mode & 0o777, 0o640)
+        installer.uninstall(self.home)
+        config.unlink()
+        self.install()
+        self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+        installer.uninstall(self.home)
+        self.assertFalse(config.exists())
 
     def test_dry_run_writes_nothing_even_to_missing_home(self):
         self.install(dry_run=True)
@@ -161,7 +221,7 @@ class InstallTests(unittest.TestCase):
         self.install(skill_profile='full')
         for file in (self.home / 'agents').glob('council-*.toml'):
             agent = tomllib.loads(file.read_text(encoding="utf-8"))
-            self.assertEqual(set(agent), {'name', 'description', 'developer_instructions'})
+            self.assertEqual(set(agent) - {'model_reasoning_effort'}, {'name', 'description', 'developer_instructions'})
             self.assertTrue(agent['description'])
         source_skills = list((ROOT / 'skills').glob('*/SKILL.md'))
         for file in source_skills:

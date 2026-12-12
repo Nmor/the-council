@@ -105,7 +105,8 @@ class PromptHookTests(unittest.TestCase):
         settings = json.loads((HOOK.parents[1] / 'settings.json').read_text(encoding="utf-8"))
         groups = settings['hooks']['UserPromptSubmit']
         commands = [h['command'] for g in groups for h in g['hooks']]
-        self.assertEqual(commands, ['python3 "$HOME/.claude/hooks/improve-prompt.py"'])
+        self.assertEqual(commands, ['python3 "$HOME/.claude/hooks/improve-prompt.py"',
+                                    'node "$HOME/.claude/scripts/hooks/session-hygiene.js"'])
 
 
 if __name__ == '__main__':

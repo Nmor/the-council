@@ -75,10 +75,11 @@ process.stdin.on('end', () => {
   const files = [...new Set(edited.map((c) => c.input.file_path || c.input.notebook_path || '').filter(Boolean))];
   const note =
     `[subagent-gate] You edited ${edited.length} file(s) without running a verification gate ` +
-    '(owner post-commit policy). Commit the complete scoped implementation first, then run ' +
-    'required build, lint and tests on that committed revision and report actual results. ' +
-    'If the caller must commit, hand back implementation-ready with review/test pending; ' +
-    'the caller commits before checking. Never claim acceptance from an uncommitted tree.\n' +
+    '(owner policy: verification last). Commit each completed task. If the batch your brief ' +
+    'names is now fully coded, run its one final pass (build, lint, affected tests) on the ' +
+    'committed revision and report actual results. If coding continues, hand back ' +
+    '"implemented, verification pending at batch end" and run no checks between coding ' +
+    'increments. Never claim acceptance from an uncommitted or unverified tree.\n' +
     files.slice(0, 10).map((f) => `  - ${f}`).join('\n');
   process.stdout.write(
     JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStop', additionalContext: note } }),

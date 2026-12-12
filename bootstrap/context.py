@@ -8,9 +8,8 @@ import json
 import re
 import shlex
 import sys
-from pathlib import Path, PurePosixPath
-
 import tomllib
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('council_installer', ROOT / 'bootstrap/codex.py')
@@ -296,7 +295,8 @@ def codex_payload(home):
     # Inline/dotted agent tables need a real TOML editor; never flatten user settings.
     if agents and not re.search(r'^\s*\[agents\][ \t]*(?:#[^\n]*)?$', text, re.MULTILINE):
         raise ValueError('Use a standard [agents] table before applying the cost profile')
-    text = set_toml(text, 'model_auto_compact_token_limit', 100000)
+    # Keep the runtime's model-aware default or the owner's explicit window.
+    # A fixed 100k window can cause repeated compaction with large tool catalogs.
     text = set_toml(text, 'max_concurrent_threads_per_session', 1, 'agents')
     if 'max_threads' in agents:
         text = set_toml(text, 'max_threads', 1, 'agents')

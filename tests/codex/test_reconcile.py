@@ -38,7 +38,11 @@ class MetadataTests(unittest.TestCase):
             with self.subTest(route=route):
                 self.assertIn('@COUNCIL_HOME@/resources/' + route, template)
                 self.assertTrue((ROOT / route).is_file())
-        self.assertIn('one task, one commit, one review round', template)
+        self.assertIn('Review your committed work', template)
+        self.assertIn('Review and verification are the final phase after coding, not between task commits.', template)
+        self.assertIn('No per-task background checks', template)
+        self.assertIn('delivery-batches.md', template)
+        self.assertNotIn('once per commit', template)
         self.assertIn('Do not repeat approval already granted.', template)
 
     def test_malformed_or_ambiguous_metadata_refused(self):

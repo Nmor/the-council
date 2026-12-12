@@ -22,6 +22,8 @@ What this skill does NOT cover:
 
 ## When to use
 
+- Every new user-facing view, including read-only views: follow the
+  [new-view merge requirement](../SKILL.md#new-view-merge-requirement).
 - Adding a critical user journey (signup, checkout, payment, deletion-of-account, plan-tier
   upgrade).
 - Verifying cross-system interactions (web ↔ API ↔ worker ↔ DB) that unit tests cannot reach.

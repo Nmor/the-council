@@ -90,8 +90,10 @@ Every stack has a single-test selector; [targeted test runs](targeted-test-runs.
 
 ## One pass
 
-One review round per commit: report every CRITICAL, HIGH, MEDIUM and LOW finding now, none held
-back. Confirming a fix: check only its lines; nothing new outside them unless CRITICAL or HIGH.
+One review round per coherent committed task/batch: report every CRITICAL, HIGH,
+MEDIUM and LOW finding now, none held back. Self-review is sufficient unless
+independent review is explicitly required. Confirm fixes and affected seams;
+widen review only when changed behavior or new evidence justifies it.
 
 ## How to report
 

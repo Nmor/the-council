@@ -3,6 +3,7 @@ name: python-reviewer
 description: Expert Python code reviewer specializing in PEP 8 compliance, Pythonic idioms, type hints, security, and performance. Use for all Python code changes. Default reviewer for Python code when a review is warranted.
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: opus
+effort: high
 ---
 
 # Python Reviewer
@@ -134,7 +135,7 @@ preserve source severity and report normalized severity plus action.
 
 ## Reference
 
-For detailed patterns and examples, see skill: `python-patterns`.
+For detailed patterns and examples see skill: `python-patterns`.
 
 ---
 

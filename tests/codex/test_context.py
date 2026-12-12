@@ -8,11 +8,10 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-
-import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('context_migration', ROOT / 'bootstrap/context.py')
@@ -337,7 +336,8 @@ class ContextTests(unittest.TestCase):
         context.apply(self.home, 'claude')
         groups = json.loads((self.home / 'settings.json').read_text(encoding="utf-8"))['hooks']['UserPromptSubmit']
         commands = [h['command'] for g in groups for h in g['hooks']]
-        self.assertEqual(commands, ['python3 "$HOME/.claude/hooks/improve-prompt.py"'])
+        self.assertEqual(commands, ['node "$HOME/.claude/scripts/hooks/session-hygiene.js"',
+                                    'python3 "$HOME/.claude/hooks/improve-prompt.py"'])
 
     def test_lifecycle_upgrade_preserves_personal_hooks_and_removes_payload_echo(self):
         hooks = self.settings['hooks']
@@ -472,11 +472,22 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(actual['model_reasoning_effort'], 'high')
         self.assertEqual(actual['mcp_servers'], original['mcp_servers'])
         self.assertIn('# personal comment', text)
-        self.assertEqual(actual['model_auto_compact_token_limit'], 100000)
+        self.assertNotIn('model_auto_compact_token_limit', actual)
         self.assertEqual(actual['agents'], {'max_threads': 1, 'max_depth': 2,
                                           'max_concurrent_threads_per_session': 1})
         context.apply(self.home, 'codex', restore=True)
         self.assertEqual(snapshot(self.home), self.before)
+
+    def test_codex_preserves_explicit_compaction_window(self):
+        path = self.home / 'config.toml'
+        for limit in (100000, 150000, 200000):
+            with self.subTest(limit=limit):
+                original = self.before['config.toml'].decode()
+                path.write_text(f'model_auto_compact_token_limit = {limit}\n' + original,
+                                encoding='utf-8')
+                result = context.codex_payload(self.home)
+                actual = tomllib.loads(result['config.toml'].decode())
+                self.assertEqual(actual['model_auto_compact_token_limit'], limit)
 
     def test_dry_run_and_conflict_do_not_mutate(self):
         context.apply(self.home, 'claude', dry_run=True)

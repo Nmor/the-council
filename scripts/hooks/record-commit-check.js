@@ -8,16 +8,29 @@ const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { git, commitInfo } = require('./lib/committed-proof.js');
 const { materialize } = require('./lib/committed-snapshot.js');
+const { batchInfo, sameBatch } = require('./lib/batch-proof.js');
 
 function record(argv) {
   const kind = argv.shift();
   if (!['gate', 'coverage'].includes(kind)) throw new Error('expected gate or coverage; a command cannot earn a review');
-  const selected = argv[0] === '--commit' ? (argv.shift(), argv.shift()) : 'HEAD';
+  let selected = 'HEAD';
+  let base;
+  const seen = new Set();
+  while (argv[0] !== '--' && argv.length) {
+    const flag = argv.shift();
+    if (!['--commit', '--batch-base'].includes(flag) || seen.has(flag) || !argv[0])
+      throw new Error('expected unique --commit or --batch-base with a revision');
+    seen.add(flag);
+    const value = argv.shift();
+    if (flag === '--commit') selected = value;
+    else base = value;
+  }
   if (argv.shift() !== '--' || !argv.length) throw new Error('expected -- followed by the required check command');
   const root = git(process.cwd(), ['rev-parse', '--show-toplevel']);
   const commit = git(root, ['rev-parse', '--verify', '--end-of-options', `${selected}^{commit}`]);
-  const info = commitInfo(root, commit);
-  const folder = path.join(root, '.council', 'proofs', 'commits', commit);
+  const info = base === undefined ? commitInfo(root, commit) : batchInfo(root,
+    git(root, ['rev-parse', '--verify', '--end-of-options', `${base}^{commit}`]), commit);
+  const folder = path.join(root, '.council', 'proofs', base === undefined ? 'commits' : 'batches', commit);
   fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
   const lock = path.join(folder, 'recording.lock');
   fs.mkdirSync(lock, { mode: 0o700 });
@@ -31,7 +44,9 @@ function checkCommitted(root, commit, info, folder, kind, argv) {
   if (fs.existsSync(receipt)) {
     previous = JSON.parse(fs.readFileSync(receipt, 'utf8'));
     fs.unlinkSync(receipt);
-    if (previous.commit !== commit || previous.tree !== info.tree || !Array.isArray(previous.checks) || previous.exit_code !== 0)
+    if (previous.commit !== commit || previous.tree !== info.tree ||
+        (info.base !== undefined && !sameBatch(previous, info)) ||
+        !Array.isArray(previous.checks) || previous.exit_code !== 0)
       previous = null;
   }
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'council-commit-check-'));
@@ -54,7 +69,9 @@ function checkCommitted(root, commit, info, folder, kind, argv) {
     const coverage = kind === 'coverage' ? measuredCoverage(result.stdout + result.stderr) : previous?.coverage;
     const digest = crypto.createHash('sha256').update(JSON.stringify(argv)).digest('hex');
     const check = { command: `${path.basename(argv[0])} [argv sha256:${digest}]`, command_digest: digest, exit_code: 0 };
-    const proof = { commit, tree: info.tree, at: Date.now(), exit_code: 0,
+    const proof = { commit, tree: info.tree,
+      ...(info.base === undefined ? {} : { base: info.base, commits: info.commits }),
+      at: Date.now(), exit_code: 0,
       checks: [...(previous?.checks || []), check], ...(coverage === undefined ? {} : { coverage }) };
     const temporary = path.join(folder, `gate-${crypto.randomUUID()}.tmp`);
     try {

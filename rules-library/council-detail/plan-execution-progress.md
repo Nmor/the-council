@@ -1,7 +1,14 @@
-> Current owner policy (2026-11-09): commit the complete task first; review and test committed
-> revisions afterward, without review worktrees. Enforce all required acceptance before push, not
-> commit. Local commits are checkpoints, not completion claims. Terse milestone updates. Older
-> timing instructions below are superseded.
+> Current owner policy (2026-12-02): finish the batch's coding, committing each task; review
+> and verification are the final phase on the committed batch, without review worktrees.
+> Enforce all required acceptance before push, not commit. Local commits are checkpoints, not
+> completion claims. Terse milestone updates. Older timing instructions below are superseded.
+
+The [delivery batch contract](delivery-batches.md) is current: complete the whole
+accepted outcome; self-review committed work; do not wait for another coding
+agent unless explicitly required. Review, affected checks and required full suites
+run once, after the batch's coding is complete, never between coding increments.
+Resource exceptions cover the authorized batch and necessary fixes within their
+limits; explicit owner queue choices remain binding.
 
 # Task execution and progress
 
@@ -26,12 +33,15 @@ integration, compatibility, documentation or required security checks.
 
 ## Bound sustained work
 
-Give each substantive work block one observable outcome and a stopping condition:
-verified delivery, a useful checkpoint, or an evidenced external blocker. Reuse
-the active task's acceptance; do not create a separate plan or budget questionnaire.
+Work through the active task's full acceptance, respecting an owner's explicit
+stop or pause. A commit, checkpoint or partial result preserves progress; it is not
+task completion or, by itself, a reason to end authorized work. Finish the scoped
+batch coding before its final review and checks. Yield for
+an evidenced external blocker only when no other authorized work can progress.
+Reuse the task's acceptance; do not create a separate plan or budget questionnaire.
 During sustained work, review progress and reported context about every 60 minutes
 and at milestones. This is a checkpoint default, not a forced timeout or a claim
-that a hook measures elapsed time. Continue authorized work that is making progress.
+that a hook measures elapsed time.
 
 - Keep normal working context below 150K when the client exposes token usage;
   consider a checkpoint around 100K before the next large investigation. These
@@ -60,6 +70,12 @@ that a hook measures elapsed time. Continue authorized work that is making progr
   supported. Narrow or chunk larger required evidence before the next read rather
   than relying on silent truncation. Inspect every result of batched checks;
   record actual terminal status. Reuse evidence only for unchanged relevant inputs.
+
+For long-line plans, use Council's `scripts/plan-context.py PLAN --heading TITLE`
+(installed Codex: `council/resources/scripts/`). Its bounded output names the
+next character offset when more is needed. Do not use a line limit alone as a
+context bound. Keep code maps and investigation detail in linked artifacts instead
+of copying them into recovery summaries.
 
 At a boundary, replace the current handoff with the compact record below. Aim for
 300–600 words or less; required acceptance, uncertainties and exact next actions

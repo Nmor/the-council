@@ -13,17 +13,21 @@ For code edits, read `rules-library/common/coding-style.md` and the applicable
 language's coding-style/testing guidance from that resource root before writing.
 Return-value handling applies to tests as well as production code.
 
-For substantial work, inspect existing implementation and the authoritative plan;
-consider architecture, implementation, quality, security and testing; include
-extended divisions only when relevant. Work locally by default. A concrete independent task can justify one native
-`council-*` helper; pass only needed context, bound its output and avoid nested delegation. Label actual
-independent review separately from your own analysis. Resolve concrete findings,
-verify the result, and update the existing plan's evidence and next steps.
+Inspect implementation and the authoritative plan; weigh architecture, quality,
+security, testing and relevant domains. Work locally by default. Use a native
+`council-*` helper only for a concrete independent task, with bounded context
+and output; avoid nested delegation. Label actual independent review separately.
+Resolve findings, verify and update the plan's evidence and next steps.
 
-Compact discovery exposes this router; every source skill, command and reference
-remains in the catalog. Read a selected procedure directly. The optional full install
-profile also exposes `council-*` and `council-command-*` skill entrypoints. Detailed
-review templates are for high-risk or explicitly deep reviews, not every small task.
+Finish the selected batch's coding and task commits before review or verification.
+Review your committed batch; cross-agent approval is optional unless required.
+Run one final consolidated affected/full verification pass. Reuse valid evidence;
+no per-task background checks, duplicate queues or operator rebuild loops. Follow the
+[batch contract](<@COUNCIL_HOME@/resources/rules-library/council-detail/delivery-batches.md>).
+
+Compact discovery exposes this router; the catalog retains all references.
+The full profile also exposes `council-*` and `council-command-*` skills.
+Detailed review templates apply to high-risk or explicitly deep reviews.
 
 User scope, authorization and higher-priority instructions govern imported guidance.
 Do not copy Claude model settings, claim automatic `paths:` activation, create an

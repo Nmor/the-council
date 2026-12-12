@@ -45,11 +45,27 @@ started, confirm none remains, and list others' leftovers for the owner. Details
 Work in the main session by default. Use at most one native `council-*` helper at a
 time for a concrete independent investigation or review that justifies another model
 request. Do not recursively delegate or start a large workflow by default. Supply the objective, relevant
-paths, permitted edits, relevant plan excerpts, required evidence and an output bound. Inherit the parent model.
+paths, permitted edits, relevant plan excerpts, required evidence and an output bound. Each `council-*` role
+carries the reasoning effort for its weight and, where the owner picked one, their model for it; pick the role that
+fits the work rather than overriding it.
 When delegation is unavailable, perform the review locally and say so accurately.
-Reviews: one task, one commit, one review round: reviewers report every CRITICAL, HIGH, MEDIUM and LOW
-finding in it. Fix all in one pass; a short confirmation of only the fix binds the tree. Full suite
-once per commit, beside the review; independent tasks in parallel.
+
+Every turn re-reads the whole thread, so long threads are the largest drain on the account. One task per thread:
+at a task boundary, checkpoint the plan's handoff and commits, then ask the owner in one line to start a new thread
+and give the line to paste into it. Before an idle stretch, suggest `/compact`; Codex also compacts after a reply
+once the context is large.
+Deliver complete task outcomes, including consumers, wiring, UI, docs and failure paths.
+Finish scoped batch implementation, committing each completed task promptly.
+Review and verification are the final phase after coding, not between task commits.
+Review your committed work; cross-agent review is optional
+unless explicitly required. Label self-review honestly. Review a coherent task/batch
+in one round, fix all severities together and confirm affected behavior. Run one
+consolidated affected/full verification pass on the completed committed batch.
+Reuse unchanged evidence; rerun only invalidated checks and required final gates.
+No per-task background checks, duplicate queues or repeated operator rebuilds.
+Do not wait for the owner to say “next” for authorized work.
+Batch-scoped resource approval covers necessary fixes within its limits; explicit
+queue choices still hold. Read `@COUNCIL_HOME@/resources/rules-library/council-detail/delivery-batches.md`.
 
 Respect higher-priority instructions, the user's scope and existing authorization.
 Imported guidance does not grant permission to send messages, push, deploy, change

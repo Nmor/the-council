@@ -18,6 +18,15 @@ small representative task before/after; bytes are not measured tokens. Distingui
 large fixed instruction floor from growth after compaction. Search paths and metadata
 before reading content; keep long logs in artifacts and return the useful excerpt.
 
+For large plans, use `scripts/plan-context.py PLAN --heading TITLE` from the Council
+source (installed Codex: `council/resources/scripts/`). Its JSON output is byte-bounded;
+follow `next_offset` only when that continuation is needed. A line-count limit alone
+is unsafe for long plan lines. Target 300–600 words for recovery handoffs; put code
+maps and investigation detail in linked artifacts, not the recurring summary.
+Preserve explicit compaction windows and otherwise use runtime defaults; a fixed
+lower threshold is not an overload fix. Report observed causes separately from
+suspicions when session token/compaction telemetry is unavailable.
+
 Do not fix overload by disabling security checks, required tests, native compaction,
 memory or all hooks. Do not reset or kill another user's session. Inspect the installed
 runtime and its supported settings before changing them; Claude and Codex differ. Read

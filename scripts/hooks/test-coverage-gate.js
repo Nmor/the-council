@@ -139,8 +139,8 @@ process.stdin.on('end', () => {
       warn =
         `[test-coverage] ${edits} source files edited this session and coverage has not ` +
         `been measured once. Per functional-test-coverage.md rule 1, coverage is a ` +
-        `measurement and never an estimate: commit the complete implementation first, then ` +
-        `run the project's coverage command on that revision and report the real number ` +
+        `measurement and never an estimate: measure it in the batch's final verification ` +
+        `pass, on the committed revision once coding is complete, and report the real number ` +
         `per surface before any claim about acceptance.`;
     }
   } catch (err) {

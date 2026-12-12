@@ -17,8 +17,37 @@ python3 bootstrap/codex.py verify
 
 On Windows, use `py -3.11` (or a newer Python) instead of `python3`.
 `--home PATH` selects a different Codex home; otherwise the installer uses
-`CODEX_HOME`, then `~/.codex`. It never sets model, MCP, notification, permission or
-plugin configuration. An existing `AGENTS.override.md` must be reconciled first
+`CODEX_HOME`, then `~/.codex`. It never sets MCP, notification, permission or plugin
+configuration. Plans differ, so the Council ships no model names: it reads your account's own
+model list (`models_cache.json`, OpenAI's ranking, go-to model first) and, only where you set
+none, adds to `config.toml` the first-listed `model`, `model_reasoning_effort = "high"` for
+coding, `plan_mode_reasoning_effort` at the top level up to `xhigh`, and compaction after a reply
+once the context is 80% full. Each install refreshes them; uninstall removes them while they are
+unchanged. Specialist roles inherit that model, and each carries the effort for its weight: `low`
+for lookups and docs, `medium` for builds, `high` for general reviews, and `xhigh` for security,
+compliance, payments, healthcare, education and risk reviews, plus architecture, planning and
+strategy. Effort steps down to a supported level; without a model list it is capped at `high`.
+Generated settings carry a value receipt in their comment. Editing a value keeps it yours on
+refresh and uninstall, even if you leave that comment. Legacy model settings without a receipt
+are preserved; remove one yourself to return that setting to automatic selection.
+
+To use other models from your list, `council-models.toml` in your Codex home picks them per weight
+(its `deep` pick also becomes `review_model`); the installer checks each against your model list:
+
+```toml
+[light]
+model = "<a fast, low-cost model from your list>"
+
+[security]
+model = "<a security-review model from your list>"
+effort = "xhigh" # Choose a model that supports this level.
+```
+
+The `security` weight is independent of `deep` (general review) and `strategic` (planning).
+Omit its section to inherit the session model with the supported effort above.
+An effort-only override is checked against that inherited model. Explicit unsupported or
+misspelled effort is refused before installation; a model-only choice uses the supported default.
+Reinstall after editing it. An existing `AGENTS.override.md` must be reconciled first
 because it would shadow the installed `AGENTS.md` block.
 
 Start a fresh Codex session so the global instructions and agent definitions load.
@@ -55,6 +84,12 @@ unrelated projects do not inherit another project's plan. Rerun the command to
 change a mapping. Read and update that same plan for cross-agent handoffs, including
 worktree, commits, evidence, pending checks and the next executable action.
 
+For sessions opened at a shared workspace directory, a manually registered entry
+may include `"scope": "exact"`. It selects that directory's existing plan without
+assigning the same plan to unregistered child projects. Normal project entries
+default to `"scope": "tree"`; register each project's root separately. Unknown
+scope values are configuration errors. Preserve the registry's other entries.
+
 ## Native compatibility contract
 
 This section governs how imported Council references are used in Codex. Higher
@@ -76,20 +111,20 @@ makes its guidance accessible; it does not make every source command executable.
 Historical Claude runtime paths, including example plan paths, remain examples.
 Resolve the current authoritative plan from user context and the project mapping.
 
-| Source capability | Codex adaptation |
-| --- | --- |
-| Council workflow and Floor | Concise managed `AGENTS.md` block; complete rules available on demand |
-| 134 source skills | Full source/reference trees in the catalog; `council-*` entrypoints in full profile |
-| 33 command workflows | Catalog routes; full profile adds `council-command-*` entrypoints |
-| 39 specialist agents | Native TOML roles with embedded guidance and inherited parent model |
-| Claude `paths:` activation | Explicit skill/catalog selection; no claim of automatic file-trigger loading |
-| Model ladder/exhaustion | No Claude model overrides or exhaustion hook emulation |
-| PreToolUse | Native command advisories and supported patch checks for an existing plan |
-| PostToolUse | Completion-aware command feedback plus incremental Go blank-assignment checks; invocation is never passing-test evidence |
-| SessionStart, PreCompact, Stop | Project-scoped plan and handoff reminders; no Claude transcript parsing |
-| Formatting, typechecking, research/intake/coverage markers | Manual task checks; Claude hook scripts are not registered |
-| TaskCompleted, PreModelSwitch, PermissionDenied, failure hooks | Not registered; no unsupported-event parity claim |
-| Session learning/transcript audits | Not automatically ported; keep durable evidence in the existing plan |
+| Source capability                                              | Codex adaptation                                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Council workflow and Floor                                     | Concise managed `AGENTS.md` block; complete rules available on demand                                                    |
+| 134 source skills                                              | Full source/reference trees in the catalog; `council-*` entrypoints in full profile                                      |
+| 33 command workflows                                           | Catalog routes; full profile adds `council-command-*` entrypoints                                                        |
+| 39 specialist agents                                           | Native TOML roles with embedded guidance, an effort per weight and your model or your pick                               |
+| Claude `paths:` activation                                     | Explicit skill/catalog selection; no claim of automatic file-trigger loading                                             |
+| Model ladder/exhaustion                                        | Weights with your own model picks; no Claude model names or exhaustion hook emulation                                    |
+| PreToolUse                                                     | Native command advisories and supported patch checks for an existing plan                                                |
+| PostToolUse                                                    | Completion-aware command feedback plus incremental Go blank-assignment checks; invocation is never passing-test evidence |
+| SessionStart, PreCompact, Stop                                 | Project-scoped plan and handoff reminders; no Claude transcript parsing                                                  |
+| Formatting, typechecking, research/intake/coverage markers     | Manual task checks; Claude hook scripts are not registered                                                               |
+| TaskCompleted, PreModelSwitch, PermissionDenied, failure hooks | Not registered; no unsupported-event parity claim                                                                        |
+| Session learning/transcript audits                             | Not automatically ported; keep durable evidence in the existing plan                                                     |
 
 Hooks are supplemental checks, not a security boundary or a shell parser. Hosted
 web tools and some specialized tool paths may not emit these events. Arbitrary shell
@@ -147,7 +182,7 @@ and all 39 specialist roles. To expose every source skill and command as a names
 `install --skill-profile full`. Later installs retain the selected profile; older
 installations without profile metadata migrate to compact unless full is explicit.
 Read only relevant reference sections. See [context and session controls](CONTEXT.md)
-for the separate, reversible 100k compaction and one-helper runtime settings.
+for the separate, reversible one-helper runtime setting and preserved compaction defaults.
 
 Large pre-existing global or project instructions can also exhaust Codex's combined
 instruction budget. Check that the Council block loaded in the session; file-integrity

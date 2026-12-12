@@ -265,7 +265,7 @@ else
       # Conservative: only flag if the token appears in a skill / agent context
       # We require an explicit "skill" or "agent" word within 80 chars of the match
       CTX=$(grep -B1 -A1 -E "\*\*${s}\*\*" "${AUTO_SKILLS}" | head -10 || true)
-      if printf '%s\n' "${CTX}" | grep -qiE 'skill|agent'; then
+      if printf '%s\n' "${CTX}" | grep -iE 'skill|agent' >/dev/null; then
         fail "auto-skills.md references unknown skill/agent: ${s}"
         AS_BROKEN=$((AS_BROKEN + 1))
       fi

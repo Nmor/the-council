@@ -201,6 +201,8 @@ describe('subagent-verification-gate.js — unverified delegated edits', () => {
     assert.equal(JSON.parse(r.stdout).hookSpecificOutput.hookEventName, 'SubagentStop');
     assert.match(advice(r), /subagent-gate/);
     assert.match(advice(r), /2 file/, 'the count says how much there is to gate');
+    assert.match(advice(r), /verification pending at batch end/,
+      'mid-batch, the subagent hands back instead of running checks between coding increments');
   });
 
   test('names the files it wants gated', () => {

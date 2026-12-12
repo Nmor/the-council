@@ -35,7 +35,7 @@ must never use regardless of availability.
 
 | Role class | Council members (examples) | Ladder (best → floor) | exclude |
 | --- | --- | --- | --- |
-| `strategic-deep-reasoning` | `architect`, `planner` on Strategic / novel / high-blast-radius work; long-horizon migrations; hardest **non-security** debugging | `fable → opus → sonnet` | — |
+| `strategic-deep-reasoning` | every `architect`, `planner` and `strategy-reviewer` spawn; long-horizon migrations; hardest **non-security** debugging | `fable → opus → sonnet` | — |
 | `security-and-regulated-review` | `security-reviewer`, `compliance-reviewer`, `payments/health/education-reviewer`, `risk-reviewer` on destructive ops | `opus → sonnet` | `fable` (classifiers refuse security; Anthropic routes defensive-security to Mythos, not Fable). `mythos` MAY top this ladder where present. |
 | `deep-review-general` | `code-reviewer`, `database-reviewer`, `ai-ethics-reviewer`, deep non-security review | `opus → sonnet` | — |
 | `standard-review` | language reviewers (`go/python/java/mobile`), `ux-reviewer`, `accessibility-reviewer`, quality | `opus → sonnet` | — |
@@ -44,12 +44,17 @@ must never use regardless of availability.
 | `doc-codemap` | `doc-updater`, codemap generation | `haiku → sonnet` | — |
 
 The ladders deliberately reserve **Fable for `strategic-deep-reasoning` only** —
-the ~5% of work (novel architecture, long-horizon autonomous runs, first-shot
-builds, hardest debugging) where first-shot correctness offsets the 2× premium.
+plans, designs and strategy (done once; every later step builds on them, however
+briefed), long-horizon runs and the hardest debugging: a small share of
+spawns, where first-shot correctness pays the 2× premium.
 Everywhere else the ceiling is Opus (quality-critical review) or Sonnet
 (mechanical), so enabling Fable never silently inflates routine cost.
 
 ## Hard rule: an unavailable rung falls UP, never down
+
+Haiku's effort floor is **medium** for every role, including lookups, documentation
+and fallback spawns. Explicit low-effort Haiku spawns are refused. Higher effort
+remains available; difficult work still takes its role's more capable model.
 
 Availability filters the ladder at spawn. A rung that is *listed* but fails at
 run time (overloaded, timed out, rate-limited, refused with no fallback) is a
@@ -87,27 +92,19 @@ every turn of every unrelated task for guidance that applies at one specific mom
 
 ## Enforcement — what the hook can and cannot do
 
-`model-ladder-gate.js` runs on two events, and the split matters because a hook cannot do
-what an earlier version of this section claimed:
+`model-ladder-gate.js` uses two events:
 
-- **`PreToolUse` on `Agent`** — resolves the spawn's `subagent_type` to its role, resolves
-  the ladder against the models available here, and states which rung that is. It **advises**;
-  it does not substitute. A PreToolUse hook cannot rewrite `tool_input` — the API offers
-  allow, deny or `additionalContext` and nothing else — so "silently pass the right model" is
-  available to no hook. `CLAUDE_MODEL_LADDER=strict` turns an under-provisioned strategic
-  spawn into a refusal; `CLAUDE_MODEL_AVAILABILITY` overrides the availability file.
-- **`PreModelSwitch`** — **blocks** a switch to Fable during security / regulated work, the
-  one case where the wrong rung buys a refusal rather than capability.
+- **`PreToolUse` on `Agent` and `Task`** resolves the role against available, unexhausted
+  models. By default it refuses missing models for built-in routine spawns, exhausted tiers,
+  under-provisioned strategic spawns and low-effort Haiku. The refusal names corrected inputs;
+  the caller must re-spawn. It does not use `updatedInput` with `allow`, since that also skips
+  permission checks. `CLAUDE_MODEL_LADDER=advise` gives advice only; `off` disables the gate;
+  `strict` retains the default refusals. `CLAUDE_MODEL_AVAILABILITY` overrides the availability file.
+- **`PreModelSwitch`** blocks Fable during security / regulated work.
 
-**Provenance (2026-09-21).** This replaces the sentence "the `model-ladder-gate.js` PreToolUse
-hook enforces the ladder mechanically at Agent spawn", which was false three ways at once: the
-hook was registered on `PreModelSwitch` only, `settings.json` had no `PreToolUse` matcher for
-`Agent` at all, and the hook held no selection logic — only a refusal. So this install could
-DENY Fable and never FIELD it. `.local/model-availability` listed `fable`, the live catalog
-carried `claude-fable-5-1`, the Agent tool's own schema accepted it, and the only executable
-in the install that mentioned Fable was the one saying no. The user noticed before any gate
-did. A rule asserting that a hook enforces something is not enforcement — and this rule was
-asserting it about its own hook.
+**Provenance (2026-09-21; updated 2026-12-12).** Earlier wording claimed spawn enforcement
+when only the model-switch refusal was registered. Spawn handling now has its own matcher,
+selection logic and executable checks. Advice and refusal remain distinct from substitution.
 
 ## Cross-references
 

@@ -101,7 +101,11 @@ rather than replacing customized configuration without review.
 2. Consider relevant architecture, implementation, quality, security and testing risks.
    Consult extended domain guidance when the task needs it.
 3. Implement within the user's scope and authorization, preserving other work.
-4. Verify with appropriate repository checks and review. Distinguish implemented,
+4. Commit, then self-review the complete task/batch and run appropriate checks.
+   Cross-agent approval is optional unless explicitly required. Required full
+   suites run on the integrated final code batch; affected checks run at checkpoints.
+   Follow the [delivery contract](rules-library/council-detail/delivery-batches.md).
+   Distinguish implemented,
    tested, installed, trusted and runtime-verified behavior.
 5. Record evidence, remaining work and the next action in the same existing plan.
 
@@ -227,7 +231,7 @@ for both runtimes, including local media verification.
 | Set up project instructions | [Project bootstrap](docs/PROJECT-BOOTSTRAP.md) |
 | Contribute and run checks | [Contributing](docs/CONTRIBUTING.md), [tests](tests/) |
 | Review known improvement work | [Skills and hooks audit](docs/SKILLS-HOOKS-AUDIT-2026-10-05.md) |
-| Follow releases | [CHANGELOG.md](CHANGELOG.md) |
+| Follow releases | [CHANGELOG.md](CHANGELOG.md), [v2 overview](docs/WHATS-NEW-V2.md) |
 
 Run the verifier for your runtime and the repository checks relevant to your change.
 A successful structural check does not certify every procedure, model response,

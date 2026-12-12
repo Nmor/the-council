@@ -1,6 +1,8 @@
 # OWASP ASVS 5.0.0 — complete requirement catalog
 
-> OWASP Foundation, 345 requirements. Wording unchanged; Markdown formatting adapted.
+> From the official OWASP release export (`OWASP_Application_Security_Verification_Standard_5.0.0_en.flat.json`,
+> github.com/OWASP/ASVS), CC-BY-SA 4.0, (c) OWASP Foundation. 345 requirements.
+> Wording unchanged; Markdown formatting adapted.
 > `L` is the required-from level. Translate older IDs with the official sibling mapping.
 
 ## V1 Encoding and Sanitization

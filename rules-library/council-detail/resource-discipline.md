@@ -34,6 +34,17 @@ runs. Never count a timing-sensitive suite's timeouts under load as a result.
 
 ## Bound the workers
 
+Coordinate one shared heavy-test slot across agents and IDEs. Record its PID,
+owner, batch, command and limits in the existing plan, and verify that process
+before starting or reclaiming a slot. Do not terminate another owner's job.
+Keep coding and small affected checks moving while heavy checks queue.
+
+An owner-approved bounded exception applies to the named delivery batch and its
+necessary fixes within the approved limits, not one commit SHA. Check resources
+before each run; do not ask again only because a correction changed the SHA.
+An explicit owner choice to keep checks queued still holds. New batches, changed
+limits or authorization boundaries require a fresh decision.
+
 Use about a quarter of the cores at most.
 
 | Runner | Cap |

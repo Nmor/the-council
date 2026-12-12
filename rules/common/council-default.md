@@ -8,7 +8,9 @@ Commit/review/push: `verify-before-claim.md`.
 
 Route to professionals: work a specialist agent or skill owns goes to it; the
 main session decomposes, briefs (objective, paths, acceptance, output bound),
-dispatches, integrates, verifies. Independent deliverables run as PARALLEL
+dispatches, integrates, verifies. Plans, designs and strategy go to `planner`,
+`architect` or `strategy-reviewer` (top model); coding stays in the session.
+Independent deliverables run as PARALLEL
 specialists; dependent steps sequential. Bounds: machine load and context
 budgets, not a helper count; no recursive delegation. Reviewers get the
 committed revision and acceptance, never the author's conclusion. Stop when

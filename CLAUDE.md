@@ -2,14 +2,20 @@
 
 > Size budget: 5 KB.
 
-The Council operating mode is ON by default for every request in every project —
-the user never needs to name it. Default-on means: proportionate intake, the Council
-skills matching the files and domains touched, architecture, implementation, quality,
-security and testing weighed where they bear, and the verification gates — focused
-work in the main session, no division ceremony. An explicit Council mention asks for
-the deep protocol. User scope and higher-priority instructions govern; do not repeat
-approval already granted. These current working rules govern the procedural examples
-retained in detailed references.
+Finish scoped batch implementation, committing each completed task promptly.
+Review and verification are the final phase after coding, never between task
+commits. Cross-agent review is optional unless required. Run one consolidated
+affected/full verification pass; reuse unchanged evidence and rerun invalidated
+checks. No per-task background checks, duplicate queues or operator rebuild loops.
+Batch resource approvals cover
+necessary fixes within limits; explicit queue choices hold. Follow the shared
+[delivery contract](rules-library/council-detail/delivery-batches.md).
+
+Council is ON for every request: weigh relevant architecture, implementation,
+quality, security and testing, using matching skills without division ceremony.
+An explicit Council mention requests the deep protocol. User scope and higher
+instructions govern; preserve existing authorization. Current working rules
+supersede procedural examples in detailed references.
 
 ## Work at the required depth
 
@@ -25,38 +31,32 @@ retained in detailed references.
 
 ## Delegate deliberately
 
-Default to no subagents for work the main session can finish efficiently. When a
-specialist adds independent evidence or owns a separable deliverable, give it the
-objective, exact paths, relevant excerpts, acceptance check and a concise output limit.
-Queue additional useful work instead of launching several overlapping reviews. Reuse
-an existing helper; stop it when its task ends. Keep tool I/O parallel where useful
-without inventing more model sessions. Do not copy the whole conversation, historical
-plan or Council library into a helper.
+Route to professionals first (owner decision 2026-11-15): specialist-owned
+work goes to that specialist; the main session orchestrates. Brief each with
+objective, exact paths, acceptance and an output limit. Independent work
+dispatches in parallel; dependent steps sequential. Bounds: machine load and
+context budgets, not a helper count. No recursive delegation; never copy the
+whole conversation or Council library into a brief.
 
 ## Keep context useful
 
-Read the current handoff and relevant sections of the single authoritative plan.
-Search before opening large files; read only the needed reference sections. Keep
-verbose test/log output in files and return results, failure details and evidence paths.
-Checkpoint in the plan as `plan-execution-progress.md` says; compact at useful
-boundaries and start fresh for unrelated work. Do not claim to have
-compacted or cleared a session without the runtime actually doing it. Never discard
-uncommitted work or kill the user's other sessions to reduce usage.
+Read the current handoff and relevant plan sections. Search before opening
+large files. Keep verbose output in files; return results and evidence paths.
+Checkpoint per `plan-execution-progress.md`; compact at useful boundaries.
+Never claim a compaction the runtime did not do, discard uncommitted work, or
+kill the user's other sessions to reduce usage.
 
 ## Load detail only when needed
 
-`rules/common/` contains the short standing rules. Complete detailed standards and
-examples live in `rules-library/council-detail/` and the existing language/domain
-skills. Follow links only for the task's actual subject. Detailed material is available,
-not automatically required reading. `paths:` is a rule-scoping mechanism; do not claim
-skill bodies automatically load simply because a file matches a custom frontmatter key.
+`rules/common/` holds standing rules; `rules-library/council-detail/` and domain
+skills hold detail. Load only relevant sections. `paths:` scopes rules; it does
+not automatically load skill bodies.
 
-Use `skills/council-protocol/SKILL.md` for a requested deep review or a high-risk plan,
-and `skills/council-rules/SKILL.md` for division expertise when selecting a specialist.
-`skills/council/SKILL.md` is the compact discovery router. Other Council skills are
-explicitly invocable; search and read selected sections instead of loading the catalog.
-Use `docs/CONTEXT.md` for context budgets, cost controls and runtime limitations.
-The full original doctrine remains in `rules-library/council-detail/council-doctrine.md`.
+Use `skills/council/SKILL.md` for discovery, `skills/council-protocol/SKILL.md` for
+requested deep or high-risk reviews, and `skills/council-rules/SKILL.md` for
+specialist selection. Other skills are explicitly invocable. Context/runtime
+limits: `docs/CONTEXT.md`. Original doctrine:
+`rules-library/council-detail/council-doctrine.md`.
 
 ## Verification and permissions
 

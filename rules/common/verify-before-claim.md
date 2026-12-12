@@ -2,17 +2,16 @@
 
 > Size budget: 2 KB.
 
-Commit the completed implementation first. Review and run required tests afterward
-against that exact committed revision. Never claim reviewed, tested or done merely
-because a local commit exists. Inspect terminal status, failures and skips; bind
-evidence to the commit, inputs and environment. A running command is not a pass.
+Commit first, then self-review and test committed inputs. Cross-agent review is
+optional unless required. Record real terminal results, skips, environment and
+input identity; running commands, hooks and completion markers are not passes.
+Fix findings in follow-up commits and confirm affected behavior. Regression tests
+must fail with the fix reverted and pass with it restored. No review worktrees.
 
-Fix failures in follow-up commits, then recheck affected behavior and confirm fixes.
-A regression test proves itself red-green: with the fix reverted it MUST fail,
-restored it passes — a test never seen failing proves nothing.
-Reuse valid evidence for unchanged artifacts. Do not create review worktrees.
-Hooks and agent-completion markers are not proof that tests or reviews passed.
-
-Before any push, require independent review and required checks for every outgoing
-commit, no unresolved findings, plan completion and explicit publication authority.
-The same contract governs every coding agent and Council.
+Finish the selected batch's coding and task commits before review or verification.
+Run affected checks and required full suites as the final batch phase, never
+between coding increments. Reuse unchanged evidence; rerun invalidated checks. Before push,
+require every outgoing commit's review/check coverage, zero unresolved findings,
+plan completion and publication authority. Queued required checks block acceptance.
+The [delivery contract](../../rules-library/council-detail/delivery-batches.md)
+applies to all coding agents and Council.

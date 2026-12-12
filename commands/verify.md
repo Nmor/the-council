@@ -2,6 +2,11 @@
 name: verify
 description: Run comprehensive verification on current codebase state (build, lint, type, test, code-graph).
 command: true
+# Runs the checks and reports what they said: work a lighter model does as well, in a fork of its own, so the long
+# logs stay out of the session that asked for it.
+model: sonnet
+effort: medium
+context: fork
 ---
 
 # Verification Command

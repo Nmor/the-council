@@ -2,6 +2,53 @@
 
 All notable changes to **The Council** are documented in this file.
 
+## 2026-12-12 — Model effort routing
+
+- The Node preflight allows bounded startup time on busy Windows machines and
+  reports a timeout before changing any installed files.
+
+- Windows C++ guidance checks use MSVC's matching compiler and standard library,
+  including real symlink rejection, strict warnings and the containment negative control.
+  The Windows job requires its language tools rather than skipping these checks.
+
+- Codex refresh and removal recognize generated settings with Windows line endings
+  while preserving owner-edited values and remaining configuration bytes.
+
+- Bootstrap and code-graph checks consume matched pipeline input completely,
+  avoiding SIGPIPE failures under `pipefail` with larger inventories.
+
+- Searches and documentation use Haiku at medium effort or higher. Agent defaults,
+  model settings and fallback instructions agree; the spawn hook refuses explicit
+  low-effort Haiku requests, including requests using full model IDs.
+
+- Codex security and regulated reviewers use a separate `security` weight targeting
+  `xhigh`, matching Claude's role group. Models and effort can be configured separately
+  from general reviews; unsupported defaults step down to the model's supported level.
+- Codex model refreshes compute role effort against the new session model. Effort-only
+  overrides are validated before installation, and value receipts preserve edited owner
+  settings on refresh and uninstall, even when their Council comments remain.
+
+- Codex installation and removal roll config changes back with the managed files
+  when a write fails. Newly created configs remain private; existing modes are kept.
+
+- Claude security and regulated spawns refuse full Fable model IDs and context-window
+  aliases as well as the short name.
+
+## 2026-11-23 — Complete outcomes and batch verification
+
+- Claude, Codex and other agents finish complete user outcomes, commit promptly,
+  then review their own committed work. Cross-agent approval is optional unless
+  explicitly required; self-review is labelled honestly.
+- Required full suites verify an integrated final code batch. Affected checks
+  cover checkpoints; unchanged evidence remains bound to its original inputs.
+  Independent implementation continues while heavy checks queue.
+- Native push receipts support an exact base, full constituent commit list and
+  final tree. Every covered intermediate commit must travel with its accepted
+  final commit. Authorization, documentation, coverage and unresolved-finding
+  gates remain enforced; existing per-commit receipts remain supported.
+- Shared resource approval covers a named batch and necessary fixes within its
+  limits, preserving explicit queue choices and cleanup requirements.
+
 ## 2026-11-16 — Installation review fixes
 
 - Skill sync creates native directory links on Windows as well as Unix, preserves

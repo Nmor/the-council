@@ -3,6 +3,7 @@ name: performance-reviewer
 description: Performance + profiling + load-test specialist. Use for hot-path changes, new services, performance budgets, capacity reviews. Council Division 5 expansion.
 tools: ["Read", "Grep", "Glob", "Bash"]
 model: sonnet
+effort: high
 ---
 
 # Performance Reviewer

@@ -13,6 +13,16 @@ management, flaky test strategies, PLUS the decision-time patterns that come bef
 is written (black-box helper scripts, static-vs-dynamic routing, multi-server orchestration,
 reconnaissance-then-action, application-state readiness assertions).
 
+## New-view merge requirement
+
+Every new user-facing view must have at least one passing Playwright happy-path test before merge.
+Extend an existing spec when it can explicitly cover the new view; duplicate specs are unnecessary.
+The test must open the rendered view, complete its primary journey and assert the visible outcome.
+For a read-only view, verify its main content and navigation. Component tests, screenshots alone
+and mocked navigation do not establish this browser evidence. Run the test on the committed
+revision; an unavailable browser or test environment leaves the check pending and the view not
+merge-ready. Keep required failure, accessibility and other acceptance checks alongside this minimum.
+
 ## Working procedure
 
 1. Establish the relevant mode and existing evidence; do not repeat completed intake.

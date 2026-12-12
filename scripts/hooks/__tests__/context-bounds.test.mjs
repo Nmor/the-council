@@ -51,12 +51,19 @@ test('startup and compact never replay a global summary, even a very large one',
 test('twenty compactions replace one bounded record and never append to another session', () => {
   const f = fixture();
   const before = readFileSync(f.old);
+  const said = new Set();
   for (let i = 0; i < 20; i++) {
-    for (const hook of ['pre-compact-council-brief.js', 'pre-compact.js']) {
-      const r = run(f, hook, { hook_event_name: 'PreCompact', trigger: 'auto' });
-      assert.equal(r.stdout, '');
-    }
+    const r = run(f, 'pre-compact-council-brief.js', { hook_event_name: 'PreCompact', trigger: 'auto' });
+    said.add(r.stdout);
+    assert.equal(run(f, 'pre-compact.js', { hook_event_name: 'PreCompact', trigger: 'auto' }).stdout, '');
   }
+  // Its stdout is the summary's instructions: one lean, stable text that keeps the work and drops what re-reads.
+  const [instructions] = said;
+  assert.equal(said.size, 1);
+  assert.ok(Buffer.byteLength(instructions) <= 2048);
+  assert.match(instructions, /^Write the summary as a handoff/);
+  assert.match(instructions, /in their own words/);
+  assert.match(instructions, /Drop: tool output and file contents that can be re-read/);
   assert.deepEqual(readFileSync(f.old), before);
   const briefs = files(join(f.home, '.claude')).filter(file => file.endsWith('-precompact-brief.md'));
   assert.equal(briefs.length, 1);

@@ -9,6 +9,11 @@ not an instruction to load the entire plan or launch more agents.
 
 ## Decompose by outcome
 
+The [delivery batch contract](delivery-batches.md) defines the completion unit:
+one usable, fully wired feature/task outcome. Helpers, handlers, certificates,
+tests and docs are internal steps when they serve that same outcome. A checkpoint
+commit does not close the task or require the owner to request the next step.
+
 For substantive plans, use the [principal quality contract](principal-level-mandate.md)
 to connect requirements, invariants, design/tool decisions and meaningful evidence.
 Every required outcome must survive decomposition, including difficult failure and

@@ -32,7 +32,9 @@ class LanguageFilesTests(unittest.TestCase):
     def tool(self, name: str) -> str:
         result = shutil.which(name)
         if not result:
-            if os.environ.get("COUNCIL_REQUIRE_LANGUAGE_TOOLS") == "1":
+            if (os.environ.get("COUNCIL_REQUIRE_LANGUAGE_TOOLS") == "1"
+                    or (name in {"cl", "clang++", "g++"}
+                        and os.environ.get("COUNCIL_REQUIRE_CPP_TOOL") == "1")):
                 self.fail(f"Required compiler unavailable: {name}")
             self.skipTest(f"Compiler unavailable: {name}")
         assert result is not None
@@ -44,7 +46,8 @@ class LanguageFilesTests(unittest.TestCase):
         return result.stdout
 
     def test_cpp_containment_and_insecure_negative_control(self) -> None:
-        compiler = self.tool("clang++")
+        # MSVC resolves Windows symlinks; older MinGW libraries do not.
+        compiler = self.tool("cl" if os.name == "nt" else "clang++")
         snippet = next(
             value
             for value in fenced("rules-library/cpp/security.md", "cpp")
@@ -79,21 +82,17 @@ int main(int argc, char* argv[]) {
     } catch (const std::exception&) { return 1; }
 }
 """.replace('<< "\n"', '<< "\\n"')
-            source, binary = directory / "containment.cpp", directory / "containment"
+            source = directory / "containment.cpp"
+            binary = directory / ("containment.exe" if os.name == "nt" else "containment")
             self.assertGreater(source.write_text(prefix + snippet + suffix, encoding="utf-8"), 0)
-            self.successful(
-                [
-                    compiler,
-                    "-std=c++20",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(binary),
-                ],
-                directory,
+            compile_arguments = (
+                [compiler, "/nologo", "/std:c++20", "/EHsc", "/W4", "/WX",
+                 str(source), f"/Fe:{binary}"]
+                if os.name == "nt"
+                else [compiler, "-std=c++20", "-Wall", "-Wextra", "-Werror",
+                      str(source), "-o", str(binary)]
             )
+            self.successful(compile_arguments, directory)
             self.assertEqual(
                 self.successful([str(binary), str(base), "allowed"], directory),
                 "inside\n",
@@ -123,19 +122,7 @@ if (!f) throw std::runtime_error("open failed");
                 , encoding="utf-8"),
                 0,
             )
-            self.successful(
-                [
-                    compiler,
-                    "-std=c++20",
-                    "-Wall",
-                    "-Wextra",
-                    "-Werror",
-                    str(source),
-                    "-o",
-                    str(binary),
-                ],
-                directory,
-            )
+            self.successful(compile_arguments, directory)
             result = execute(
                 [str(binary), str(base), "../vault-sibling/outside"], directory
             )
