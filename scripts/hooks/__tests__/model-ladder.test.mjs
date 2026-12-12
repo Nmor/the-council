@@ -1,14 +1,6 @@
 // Size budget: 10 KB. Check: wc -c; gate: token-budget.mjs --check.
-// Tests for the model-ladder gate — the hook that decides which model a spawn gets.
-//
-// This hook existed for months as a DENY-only gate: it could refuse Fable and never field
-// it, so an install whose availability file listed `fable` and whose model catalog carried
-// `claude-fable-5-1` still never used it. The select half below is the half that was
-// missing, so its tests are the ones that matter most here.
-//
-// Availability is pinned per-test through CLAUDE_MODEL_AVAILABILITY. Reading the machine's
-// real file would make these tests pass or fail according to whose laptop ran them, which is
-// not a test.
+// Pin availability and exhaustion state per test, independent of this machine.
+// Verify both routing and denials: plans with Fable must actually select it.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
@@ -34,12 +26,18 @@ const denial = (r) => {
 describe("model-ladder-gate — it can finally FIELD the top model, not only refuse it", () => {
   test("a strategic spawn that would run on its file's opus is refused with fable and its effort", () => {
     // Unrefused, it runs on its file's opus and the top rung is unused.
-    const r = spawn({ subagent_type: "architect", description: "design the migration strategy" });
+    const r = spawn({
+      subagent_type: "architect",
+      description: "design the migration strategy",
+    });
     assert.equal(r.code, 0);
     assert.match(denial(r), /strategic-deep-reasoning/);
     assert.match(denial(r), /Re-spawn with model: "fable", effort: "high"/);
     // advise keeps it a suggestion.
-    const advised = spawn({ subagent_type: "architect", description: "design it" }, { ...MAX, CLAUDE_MODEL_LADDER: "advise" });
+    const advised = spawn(
+      { subagent_type: "architect", description: "design it" },
+      { ...MAX, CLAUDE_MODEL_LADDER: "advise" },
+    );
     assert.equal(denial(advised), "");
     assert.match(ctx(advised), /that is model: "fable"/);
   });
@@ -72,12 +70,21 @@ describe("model-ladder-gate — it can finally FIELD the top model, not only ref
     // A plan or a design is done once and everything after builds on it; a keyword gate dropped plainly
     // worded briefs to opus.
     for (const subagent_type of ["architect", "planner", "strategy-reviewer"]) {
-      const r = spawn({ subagent_type, description: "break this feature into tasks", prompt: "the next batch" });
+      const r = spawn({
+        subagent_type,
+        description: "break this feature into tasks",
+        prompt: "the next batch",
+      });
       assert.match(denial(r), /strategic-deep-reasoning/, subagent_type);
       assert.match(denial(r), /Re-spawn with model: "fable"/, subagent_type);
     }
     // On a plan without fable, the strategy reviewer's own sonnet is raised to the opus it has.
-    assert.match(denial(spawn({ subagent_type: "strategy-reviewer", description: "x" }, PRO)), /model: "opus"/);
+    assert.match(
+      denial(
+        spawn({ subagent_type: "strategy-reviewer", description: "x" }, PRO),
+      ),
+      /model: "opus"/,
+    );
   });
 
   test("a spawn already on the right rung says nothing at all", () => {
@@ -159,7 +166,6 @@ describe("model-ladder-gate — cheap work stays off expensive models", () => {
       );
     });
   }
-
 });
 
 describe("model-ladder-gate — it stays out of the way", () => {

@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 
 import tomllib
 
-# Beside this file, which also runs as a script and is loaded by path in tests.
+# Support both script and path-based loading.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import codex_tuning as tuning  # noqa: E402
 
@@ -173,7 +173,7 @@ def render(text: str, home: Path) -> str:
 
 
 def adapt_reference(text: str, home: Path) -> str:
-    # Adapt guidance paths; preserve runtime/example paths.
+    # Adapt guidance paths, preserving runtime/examples.
     def replace(match):
         name = match.group(1)
         if name.startswith('rules/') and not (SOURCE / name).exists():
@@ -187,7 +187,6 @@ def adapt_reference(text: str, home: Path) -> str:
 
 
 def entrypoint(name: str, description: str, reference: Path, home: Path) -> bytes:
-    # Full descriptions remain in linked sources.
     description = re.sub(r'\s+', ' ', description).strip() or name.replace('-', ' ')
     if len(description) > 220:
         description = description[:217].rsplit(' ', 1)[0] + '...'
@@ -259,7 +258,6 @@ def reconcile_manifest(home: Path, manifest: dict, source: Path) -> dict:
             elif digest(content) != entry['sha256'] or not upstream.is_file():
                 records[name] = local_record(content)
         elif name in ('council/catalog.md', 'AGENTS.md', 'hooks.json', 'council/projects.json'):
-            # Shared files are reconciled below.
             if name == 'AGENTS.md' and digest(content) != entry['sha256']:
                 if BEGIN.encode() not in content:
                     raise ValueError('Council AGENTS block missing; restore it before reconciliation')
@@ -290,8 +288,7 @@ def reconcile_manifest(home: Path, manifest: dict, source: Path) -> dict:
             raise ValueError('Reversed Council AGENTS markers')
         entry = records.get('AGENTS.md')
         if entry is None or entry.get('local') or agents_changed:
-            # Restore outside instructions on uninstall; keep the block managed
-            # so upgrades and reinstall remain possible.
+            # Restore outside instructions on uninstall; keep upgrades possible.
             head = agents[:begin].strip(b'\n')
             tail = agents[end + len(END.encode()):].strip(b'\n')
             pieces = [piece for piece in (head, tail) if piece]
@@ -344,7 +341,7 @@ def adopt_native(home: Path, source: Path, name: str, content: bytes, expected: 
         expected_role = tomllib.loads(agent_toml('council-' + slug, description, body, home).decode('utf-8'))
         current = set(dict(tuning.role_settings(slug, text, home)))
         prior_description = parsed.get('description')
-        # A legacy role holds the generated keys, plus at most the settings this install would write for it.
+        # Legacy roles may add only this installer's settings.
         if (not metadata_name or not set(expected_role) <= set(parsed) <= set(expected_role) | current
                 or parsed.get('name') != expected_role['name']
                 or parsed.get('developer_instructions') != expected_role['developer_instructions']
@@ -358,7 +355,7 @@ def adopt_native(home: Path, source: Path, name: str, content: bytes, expected: 
             raise ValueError('Unrecognized legacy Council router')
     elif content != expected:
         raise ValueError(f'Unmanaged file collision: {name}')
-    # Generated entrypoints cannot survive removal of their archived sources.
+    # Remove entrypoints with their archived sources.
     return {'sha256': digest(content), 'original': None}
 
 
@@ -492,7 +489,7 @@ def transact(home: Path, changes: dict[str, bytes | None]) -> None:
     created_dirs = []
     try:
         for name, content in changes.items():
-            # Config joins rollback without becoming a manifest-owned payload file.
+            # Config rolls back but stays outside payload ownership.
             path = safe_target(home, name, config=True)
             default_mode = 0o600 if name in (MANIFEST, 'config.toml') else 0o644
             snapshots[name] = (read_optional(path), path.stat().st_mode & 0o777 if path.exists() else default_mode)
