@@ -104,7 +104,7 @@ jobs:
 
       - name: Run markdownlint-cli2 on every *.md
         # DavidAnson/markdownlint-cli2-action@v20.0.0
-        uses: DavidAnson/markdownlint-cli2-action@6bf21b07787794f89a243495939cd651942aeabe
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7
         with:
           globs: |
             **/*.md
@@ -247,7 +247,7 @@ jobs:
         run: node scripts/token-budget.mjs --root . --check
       - name: Set up fixture runtime
         # actions/setup-node@v6.3.0
-        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
           package-manager-cache: false
